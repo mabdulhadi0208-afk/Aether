@@ -4,7 +4,7 @@ Free interactive live wallpapers for Mac. Eight touch-reactive worlds, your own 
 
 **Download:** [Aether.dmg](https://github.com/mabdulhadi0208-afk/aether/releases/latest/download/Aether.dmg) (Apple silicon, macOS 13 or later)
 
-First launch: drag Aether to Applications, then right-click it and choose Open. Aether lives in your menu bar.
+First launch: drag Aether to Applications and open it. If macOS blocks it, go to System Settings > Privacy & Security and click Open Anyway. Aether lives in your menu bar.
 
 ## Build it yourself
 

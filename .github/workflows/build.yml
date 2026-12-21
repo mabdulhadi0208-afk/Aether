@@ -17,4 +17,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" build/Aether.dmg --title "Aether 1.0 (build ${{ github.run_number }})" --notes "Free interactive live wallpapers for Mac. Download Aether.dmg, drag Aether to Applications, then right-click it and choose Open the first time." --latest
+          gh release create "$TAG" build/Aether.dmg --title "Aether 1.0 (build ${{ github.run_number }})" --notes "Free interactive live wallpapers for Mac. Download Aether.dmg, drag Aether to Applications and open it. If macOS blocks it, go to System Settings, Privacy and Security, and click Open Anyway." --latest
