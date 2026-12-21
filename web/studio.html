@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aether Studio</title>
+<meta name="claude:search" content="Aether Studio is the control center for the Aether live wallpaper app: discover and search interactive wallpapers by mood, color and type, browse curated collections, build a library of your own videos and photos, create custom wallpapers with live grading and touch effects, schedule playlists with shuffle and time of day, assign wallpapers per display and tune performance settings. A wallpaper manager like Wallpaper Engine's browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07070a;--p1:#101016;--p2:#16161e;--ink:#f5f5f7;--mut:#ffffff94;--line:#ffffff17;--acc:#9ab4ff;--ease:cubic-bezier(.16,1,.3,1);--spring:cubic-bezier(.34,1.45,.64,1);--sans:Geist,system-ui,-apple-system,sans-serif;--serif:'Instrument Serif',Georgia,serif;--grad:linear-gradient(100deg,#9ab4ff,#ff8fd0 50%,#ffd28a)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.03em;line-height:1.05}
+p{margin:0}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0}
+em{font-family:var(--serif);font-weight:400;font-style:italic}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<style>
+.side{display:flex;flex-direction:column;gap:2px;padding:46px 14px 16px;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto}
+body.web .side{padding-top:18px}
+.lg{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;padding:0 10px 18px;letter-spacing:-.02em}
+.lg i{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 20px -6px #ff8fd0}
+.lg svg{width:19px}
+.nv{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--mut);font-weight:500;transition:background .25s,color .25s;text-align:left}
+.nv:hover{background:#ffffff0d;color:#fff}.nv.on{background:#ffffff17;color:#fff}
+.nv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nv b{margin-left:auto;font-size:11px;font-weight:500;padding:1px 7px;border-radius:9px;background:#ffffff1a;color:var(--mut)}
+.sh{font-size:11px;font-weight:600;color:#ffffff59;padding:16px 10px 6px;letter-spacing:.02em}
+.np{margin-top:auto;padding:12px;border-radius:14px;background:var(--p2);border:1px solid var(--line);display:grid;gap:10px}
+.np .r{display:flex;align-items:center;gap:10px}
+.np .th{width:44px;height:30px;border-radius:7px;background:center/cover;flex:none;box-shadow:inset 0 0 0 1px #ffffff26}
+.np small{display:block;color:var(--mut);font-size:11px}.np strong{font-weight:500;font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.np .pl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+.np .pl i{width:6px;height:6px;border-radius:50%;background:#47e891;box-shadow:0 0 8px #47e891}
+.mainw{display:flex;flex-direction:column;overflow:hidden}
+.scroll{overflow-y:auto;flex:1;padding:0 28px 40px}
+@media(max-width:820px){#nav{display:flex;gap:4px}.app{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;padding:10px;gap:4px;position:sticky;top:0;z-index:5;border-right:0;border-bottom:1px solid var(--line)}.side .lg,.side .sh,.np{display:none}.nv{flex:none}.nv b{display:none}.app{grid-template-rows:auto minmax(0,1fr)}.scroll{padding:0 14px 40px}}
+</style>
+<div class="app">
+<aside class="side" id="side">
+<div class="lg"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18c4-7 8-7 11-3s7 4 11-3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></i>Aether</div>
+<div id="nav"></div>
+<div class="np" id="np"><div class="r"><span class="th" id="npT"></span><div style="min-width:0"><small>On your desktop</small><strong id="npN">Ink</strong></div></div><div class="pl" id="npP" hidden><i></i><span id="npPT">Playlist running</span></div></div>
+</aside>
+<div class="mainw">
+<div class="scroll" id="scroll">
+
+<style>
+.hero{position:sticky;top:0;z-index:4;background:linear-gradient(var(--bg) 85%,transparent);padding:22px 0 18px;margin:0 -2px}
+body.app-mode .hero{padding-top:40px}
+.stagebox{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:18px;align-items:stretch}
+.stg{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px #000,inset 0 0 0 1px #ffffff1f}
+.stg canvas{width:100%;height:100%;display:block;touch-action:none;transition:opacity .45s var(--ease),filter .45s var(--ease)}
+.stg canvas.sw{opacity:0;filter:blur(14px)}
+.stg .tip{position:absolute;left:12px;bottom:12px;padding:6px 11px;border-radius:999px;font-size:12px;background:#0007;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff26;pointer-events:none;transition:opacity .5s}
+.stg .full{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0007;backdrop-filter:blur(12px);border:1px solid #ffffff26}
+.stg .full svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round}
+.info{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:18px;background:var(--p1);border:1px solid var(--line)}
+.info .k{font-size:12px;color:var(--mut)}
+.info h2{font-size:28px}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;padding:3px 9px;border-radius:999px;background:#ffffff12;color:#ffffffc0}
+.acts{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap}
+.b1{flex:1;min-height:42px;padding:0 16px;border-radius:12px;background:#fff;color:#000;font-weight:600;transition:transform .4s var(--spring),box-shadow .4s;white-space:nowrap}
+.b1:hover{transform:translateY(-1px);box-shadow:0 10px 30px -10px #fff9}.b1:active{transform:scale(.97)}
+.b2{min-height:42px;padding:0 14px;border-radius:12px;background:#ffffff14;font-weight:500;transition:background .3s;display:inline-flex;align-items:center;justify-content:center;gap:7px}.b2:hover{background:#ffffff24}
+.b2 svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.b2.on svg{fill:#ff5f87;stroke:#ff5f87}
+.dsel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut)}
+select{background:#ffffff14;border:1px solid #ffffff1f;border-radius:9px;padding:6px 8px;color:#fff;font-size:12px;outline:none}
+.mini{display:grid;gap:2px}
+.mini label{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:var(--tr,linear-gradient(90deg,#fff var(--v,50%),#ffffff26 var(--v,50%)))}
+input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:var(--tr,linear-gradient(90deg,#fff var(--v,50%),#ffffff26 var(--v,50%)))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-5.5px;box-shadow:0 2px 8px #000a}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
+.hue{--tr:linear-gradient(90deg,#ff5f6d,#ffc371,#47e891,#3fb8ff,#a66bff,#ff5f6d)}
+@media(max-width:1000px){.stagebox{grid-template-columns:minmax(0,1fr)}.hero{position:static}}
+</style>
+<div class="hero" id="hero">
+<div class="stagebox">
+<div class="stg" id="stg"><canvas id="cv" aria-label="Live preview. Move, tap or hold to interact."></canvas><span class="tip" id="tip">Live preview. Move, tap or hold.</span><button class="full" id="bFull" aria-label="Full screen preview"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+<div class="info">
+<div><div class="k" id="iK">Interactive world</div><h2 id="iN">Ink</h2></div>
+<div class="tags" id="iT"></div>
+<div class="mini"><label for="qh">Color <span id="qhv"></span></label><input class="hue" id="qh" type="range" min="0" max="100"></div>
+<div class="mini"><label for="qs">Speed <span id="qsv"></span></label><input id="qs" type="range" min="20" max="250"></div>
+<div class="mini"><label for="qi">Intensity <span id="qiv"></span></label><input id="qi" type="range" min="30" max="160"></div>
+<div class="dsel app-only" hidden><span>Show on</span><select id="dTarget"><option value="all">All displays</option></select></div>
+<div class="acts"><button class="b1" id="bApply">Set as Wallpaper</button><button class="b2" id="bFav" aria-label="Favorite"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></button><button class="b2" id="bAddPl" aria-label="Add to playlist"><svg viewBox="0 0 24 24"><path d="M3 6h12M3 12h12M3 18h8M18 15v6M15 18h6"/></svg></button></div>
+</div>
+</div>
+</div>
+
+<style>
+.pane{display:none;animation:pin .5s var(--ease)}.pane.on{display:block}
+@keyframes pin{from{opacity:0;transform:translateY(10px)}}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:14px 0 16px;flex-wrap:wrap}
+.ph h1{font-size:30px}.ph p{color:var(--mut);margin-top:4px}
+.srch{display:flex;align-items:center;gap:10px;padding:0 14px;height:42px;border-radius:12px;background:var(--p2);border:1px solid var(--line);min-width:min(320px,100%)}
+.srch svg{width:16px;height:16px;stroke:var(--mut);fill:none;stroke-width:2;flex:none}
+.srch input{flex:1;background:none;border:0;outline:none;font-size:14px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.fc{padding:6px 12px;border-radius:999px;background:#ffffff0d;border:1px solid var(--line);font-size:12px;font-weight:500;color:#ffffffc0;transition:all .25s;display:inline-flex;align-items:center;gap:6px}
+.fc:hover{background:#ffffff1a}.fc.on{background:#fff;color:#000;border-color:#fff}
+.fc s{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.fsep{width:1px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{position:relative;border-radius:14px;overflow:hidden;text-align:left;background:var(--p1);border:1px solid var(--line);transition:transform .5s var(--spring),border-color .3s,box-shadow .5s}
+.card:hover{transform:translateY(-4px);border-color:#ffffff38;box-shadow:0 20px 40px -20px #000}
+.card.on{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.card .im{aspect-ratio:16/10;background:var(--bg) center/cover;position:relative;filter:var(--f,none)}
+.card .im::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#ffffff00 30%,#ffffff10 50%,#ffffff00 70%) 0 0/300% 100%;animation:ld 1.5s linear infinite;opacity:var(--ld,1)}
+@keyframes ld{to{background-position:-300% 0}}
+.card .tx{padding:9px 11px 11px}
+.card b{font-weight:500;display:block;font-size:13px}.card small{color:var(--mut);font-size:11px}
+.card .hv{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#0008;backdrop-filter:blur(8px);opacity:0;transition:opacity .3s}
+.card:hover .hv,.card .hv.on{opacity:1}
+.card .hv svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2}
+.card .hv.on svg{fill:#ff5f87;stroke:#ff5f87}
+.card .badge{position:absolute;left:8px;top:8px;font-size:10px;font-weight:600;padding:3px 7px;border-radius:7px;background:#000a;backdrop-filter:blur(8px)}
+.empty{padding:40px;border-radius:16px;border:1px dashed #ffffff26;text-align:center;color:var(--mut)}
+.empty em{font-size:22px;color:#fff;display:block;margin-bottom:6px}
+.coll{margin-bottom:30px}
+.coll .ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.coll h3{font-size:22px}.coll p{color:var(--mut);font-size:13px;margin-top:3px}
+.coll .bnr{height:110px;border-radius:16px;margin-bottom:12px;background:var(--bg) center/cover;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:16px}
+.coll .bnr::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#000c,#0000 70%)}
+.coll .bnr div{position:relative;z-index:1}
+</style>
+<section class="pane on" id="p-discover">
+<div class="ph"><div><h1>Discover</h1><p>Every world reacts to your cursor. Filter by how you want to feel.</p></div>
+<label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="q" placeholder="Search wallpapers, moods, colors" aria-label="Search"></label></div>
+<div class="filters" id="filters"></div>
+<div class="grid" id="dgrid"></div>
+</section>
+<section class="pane" id="p-collections"><div class="ph"><div><h1>Collections</h1><p>Curated sets built around a mood.</p></div></div><div id="colls"></div></section>
+<section class="pane" id="p-library"><div class="ph"><div><h1>Library</h1><p>Your favorites, your media and everything you made.</p></div><div style="display:flex;gap:8px"><button class="b2" id="bImport">Import video or photo</button><input type="file" id="fImport" accept="video/*,image/*" hidden></div></div>
+<h3 style="font-size:16px;margin:6px 0 10px">Favorites</h3><div class="grid" id="lfav"></div>
+<h3 style="font-size:16px;margin:26px 0 10px">My creations</h3><div class="grid" id="lmine"></div>
+<h3 style="font-size:16px;margin:26px 0 10px">My media</h3><div class="grid" id="lmedia"></div>
+<p class="web-only" style="color:var(--mut);font-size:12px;margin-top:16px">On the web, imported media lasts until you close this tab. In the Mac app your library is saved.</p>
+</section>
+
+<style>
+.crt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.box{padding:18px;border-radius:16px;background:var(--p1);border:1px solid var(--line)}
+.box h3{font-size:15px;margin-bottom:12px}
+.seg{display:flex;padding:4px;border-radius:12px;background:#ffffff0d;gap:2px}
+.seg button{flex:1;padding:8px 10px;border-radius:9px;font-weight:500;font-size:13px;color:var(--mut);transition:all .25s}
+.seg button.on{background:#fff;color:#000}
+.drop{display:grid;place-items:center;text-align:center;gap:6px;padding:26px;border-radius:14px;border:1.5px dashed #ffffff33;color:var(--mut);cursor:pointer;transition:border-color .3s,background .3s}
+.drop:hover,.drop.over{border-color:#fff;background:#ffffff08;color:#fff}
+.drop svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6}
+.inp{width:100%;height:40px;padding:0 12px;border-radius:10px;background:#ffffff0f;border:1px solid var(--line);outline:none;color:#fff}
+.inp:focus{border-color:#ffffff66}
+textarea.inp{height:80px;padding:10px;resize:vertical;font:12px/1.4 ui-monospace,monospace}
+@media(max-width:900px){.crt{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pane" id="p-creator"><div class="ph"><div><h1>Creator</h1><p>Turn any video or photo into a living, touchable wallpaper.</p></div></div>
+<div class="crt">
+<div class="box"><h3>1. Your media</h3><label class="drop" id="cDrop" tabindex="0"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b id="cMedia">Choose or drop a video or photo</b><span style="font-size:12px">MP4, MOV, JPG, PNG, WebP</span></label><input type="file" id="cFile" accept="video/*,image/*" hidden>
+<h3 style="margin-top:18px">2. Touch layer</h3><div class="seg" id="cLayer"><button data-l="media" class="on">Clean</button><button data-l="ripple">Water</button><button data-l="fog">Fog glass</button></div>
+<h3 style="margin-top:18px">3. Name it</h3><input class="inp" id="cName" placeholder="My wallpaper" maxlength="40"></div>
+<div class="box"><h3>Grade</h3><div id="cSl"></div>
+<div class="acts" style="margin-top:14px"><button class="b1" id="cSave">Save to Library</button><button class="b2" id="cReset">Reset</button></div></div>
+<div class="box" style="grid-column:1/-1"><h3>Share a preset</h3><p style="color:var(--mut);font-size:12px;margin-bottom:10px">Copy the code of the wallpaper in the preview, or paste someone's code to load theirs. Media files stay on your Mac.</p>
+<textarea class="inp" id="cCode" aria-label="Preset code"></textarea><div class="acts" style="margin-top:10px"><button class="b2" id="cCopy">Copy current preset</button><button class="b2" id="cLoad">Load pasted code</button><span id="cMsg" style="color:var(--mut);font-size:12px;align-self:center"></span></div></div>
+</div></section>
+
+<style>
+.pls{display:grid;gap:12px}
+.pl{padding:16px;border-radius:16px;background:var(--p1);border:1px solid var(--line)}
+.pl.on{border-color:#47e89166;box-shadow:0 0 0 1px #47e89133}
+.pl .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pl .t input{flex:1;min-width:140px;background:none;border:0;font-size:17px;font-weight:600;outline:none;letter-spacing:-.02em}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px}
+.strip .it{position:relative;flex:none;width:120px}
+.strip .it .im{aspect-ratio:16/10;border-radius:9px;background:var(--bg) center/cover;filter:var(--f,none)}
+.strip .it small{display:block;font-size:11px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .it button{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:6px;background:#000a;font-size:12px;line-height:1}
+.strip .it .slot{position:absolute;left:4px;top:4px;font-size:10px;padding:2px 6px;border-radius:6px;background:#000b}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px;color:#ffffffc0}
+.sw{flex:none;width:38px;height:22px;border-radius:12px;background:#ffffff29;position:relative;transition:background .3s;vertical-align:middle}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .45s var(--spring)}
+.sw[aria-checked=true]{background:#47e891}.sw[aria-checked=true]::after{transform:translateX(16px)}
+.lab{display:inline-flex;align-items:center;gap:8px}
+</style>
+<section class="pane" id="p-playlists"><div class="ph"><div><h1>Playlists</h1><p>Rotate wallpapers on a schedule, shuffle them, or match the time of day.</p></div><button class="b2" id="bNewPl">New playlist</button></div>
+<div class="pls" id="pls"></div></section>
+
+<style>
+.disp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.dc{padding:16px;border-radius:16px;background:var(--p1);border:1px solid var(--line)}
+.dc .sc{aspect-ratio:16/10;border-radius:10px;border:5px solid #1d1e24;background:var(--bg) center/cover;filter:var(--f,none);margin-bottom:12px}
+.dc b{display:block}.dc small{color:var(--mut)}
+.set{display:grid;gap:2px;max-width:640px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.row b{font-weight:500;display:block}.row small{color:var(--mut);font-size:12px}
+.cta{padding:26px;border-radius:18px;background:linear-gradient(135deg,#1b1d2a,#120f18);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.cta h3{font-size:22px}
+.cta a{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border-radius:12px;background:#fff;color:#000;font-weight:600;text-decoration:none}
+</style>
+<section class="pane" id="p-displays"><div class="ph"><div><h1>Displays</h1><p>Mirror one wallpaper everywhere, or give each screen its own world.</p></div><div class="seg" id="dMode" style="min-width:240px"><button data-m="mirror" class="on">Mirror</button><button data-m="each">Each display</button></div></div>
+<div class="disp" id="disp"></div>
+<div class="cta web-only" style="margin-top:16px"><div><h3>Per-display wallpapers live in the Mac app</h3><p style="color:var(--mut);margin-top:4px">Aether detects every screen you plug in.</p></div><a href="index.html#get" target="_top">Get Aether for Mac</a></div></section>
+<section class="pane" id="p-settings"><div class="ph"><div><h1>Settings</h1><p>Performance, power and how Aether behaves.</p></div></div>
+<div class="set" id="sets"></div>
+<div class="cta web-only" style="margin-top:20px"><div><h3>Settings apply in the Mac app</h3><p style="color:var(--mut);margin-top:4px">Frame rate and quality also change this preview.</p></div><a href="index.html#get" target="_top">Get Aether for Mac</a></div></section>
+</div></div></div>
+<div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);padding:11px 18px;border-radius:999px;background:#1c1d26f2;border:1px solid #ffffff26;font-size:13px;font-weight:500;transition:transform .6s var(--spring);z-index:50;white-space:nowrap" role="status"></div>
+<canvas id="thumbcv" aria-hidden="true" style="position:fixed;left:-10000px;top:0;width:384px;height:240px"></canvas>
+
+<script src="engine.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const APP=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.aether)||/[?&]app=1/.test(location.search);
+document.body.classList.add(APP?'app-mode':'web');
+document.querySelectorAll(APP?'.web-only':'.app-only').forEach(e=>e.hidden=true);document.querySelectorAll('.app-only').forEach(e=>{if(APP)e.hidden=false});
+const post=m=>{try{window.webkit.messageHandlers.aether.postMessage(JSON.parse(JSON.stringify(m)))}catch(e){}};
+const LS={get(k,d){try{const v=localStorage.getItem('aether:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('aether:'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tt;const toast=s=>{const t=$('toast');t.textContent=s;t.style.transform='translate(-50%,0)';clearTimeout(tt);tt=setTimeout(()=>t.style.transform='translate(-50%,160%)',2400)};
+const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;
+
+/* ---------- catalog ---------- */
+const COL=[
+['night','Night Shift','Low light for late sessions.',[['Midnight Ink','fluid',.62,.7,1,'calm','blue'],['City Mist','fog',0,1,1,'calm','blue'],['Ember Glass','fog',.9,1,1.1,'dark','warm'],['Graphite','chrome',0,.6,.8,'dark','mono']]],
+['ocean','Open Water','Water, waves and slow currents.',[['Glacier Lake','ripple',0,1,1,'calm','green'],['Tide Pool','ripple',.45,1,1,'dreamy','pink'],['Deep Current','fluid',.5,.8,1,'calm','blue'],['Sea Glass','mesh',.45,.8,1,'dreamy','green']]],
+['neon','Voltage','Bright, fast and loud.',[['Hyperdrive','warp',.2,1.8,1.3,'energetic','purple'],['Neon Swarm','particles',.85,1.3,1.2,'energetic','pink'],['Acid Ink','fluid',.25,1.4,1.3,'energetic','green'],['Chrome Rush','chrome',.7,1.6,1.2,'energetic','purple']]],
+['soft','Soft Hours','Pastels for calm focus.',[['Peach Bloom','mesh',.05,.7,1,'dreamy','warm'],['Lilac Haze','mesh',.8,.6,1,'dreamy','purple'],['Rose Metal','chrome',.9,.8,1,'dreamy','pink'],['Cotton Ink','fluid',.9,.6,.9,'calm','pink']]],
+['space','Far Out','Stars, nebulae and the deep dark.',[['Starfield','warp',0,.8,1,'calm','blue'],['Nebula Swarm','particles',.7,1,1,'dreamy','purple'],['Violet Warp','warp',.55,1.1,1.1,'energetic','purple'],['Cosmic Ink','fluid',.75,.9,1.1,'dreamy','purple']]],
+['north','Polar','Northern lights and frozen quiet.',[['Aurora','aurora',0,1,1,'calm','green'],['Magenta Sky','aurora',.35,1,1.1,'dreamy','pink'],['Polar Night','aurora',.6,.7,.9,'dark','blue'],['Frost Field','mesh',.55,.5,.9,'calm','blue']]]];
+const BUILT=[];COL.forEach(([cid,cn,cd,items])=>items.forEach(([n,w,h,s,i,mood,color])=>BUILT.push({id:'b-'+n.toLowerCase().replace(/\W+/g,'-'),name:n,world:w,params:{hue:h,speed:s,inten:i},mood,color,col:cid,colName:cn})));
+COL.forEach(c=>{});
+Aether.LIST.forEach(w=>{if(!BUILT.find(b=>b.world===w.id&&b.params.hue===0))BUILT.push({id:'w-'+w.id,name:w.name,world:w.id,params:{hue:0,speed:1,inten:1},mood:'calm',color:'mono',col:null,colName:'Originals'})});
+let mine=LS.get('mine',[]),favs=LS.get('favs',[]),medias=[],playlists=LS.get('pls',[]),settings=Object.assign({fps:60,quality:1.25,pauseFull:true,pauseBat:true,lowPower:true,react:true,match:true,login:true},LS.get('set',{}));
+const all=()=>[...mine,...BUILT];
+const byId=id=>all().find(p=>p.id===id)||medias.find(p=>p.id===id);
+let cur=byId(LS.get('cur','w-fluid'))||BUILT[0];
+
+/* ---------- engine ---------- */
+const cv=$('cv');let eng=null;
+try{eng=new Aether(cv,{id:cur.world,imgBase:'img/',maxDpr:1.5})}catch(e){$('stg').style.background='radial-gradient(circle,#7d8cff,#ff8fd0 50%,#000)'}
+const P=['hue','speed','inten','bright','contr','sat','blur','grain','vig','vspeed'];
+const DEF={hue:0,speed:1,inten:1,bright:0,contr:1,sat:1,blur:0,grain:.25,vig:.35,vspeed:1};
+let live=Object.assign({},DEF,cur.params);
+const preview=(p,soft)=>{cur=p;live=Object.assign({},DEF,p.params);if(eng){const go=()=>{if(p.media)eng.setMedia(p.media.src,p.media.kind);else if(eng.media())eng.setMedia(null);eng.set(p.world);eng.setParams(Object.assign({fps:settings.fps>=60?0:settings.fps},live));};if(soft){go()}else{cv.classList.add('sw');setTimeout(()=>{go();cv.classList.remove('sw')},260)}}renderInfo();markCards();LS.set('cur',p.id)};
+const bindPtr=()=>{const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height]};let d=false;
+ cv.addEventListener('pointerdown',e=>{d=true;$('tip').style.opacity=0;const[x,y]=pt(e);eng&&eng.pointer(x,y,true)});addEventListener('pointerup',()=>{if(d){d=false;eng&&eng.pointer(-1)}});
+ cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);eng&&eng.pointer(x,y,d)})};bindPtr();
+$('bFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():$('stg').requestFullscreen().catch(()=>{})}catch(e){}};
+
+/* ---------- thumbnails ---------- */
+let thumbs=LS.get('thumbs',{});
+const thumbOf=p=>p.media&&p.media.thumb?p.media.thumb:thumbs[p.world]||null;
+const filt=p=>p.media?'none':`hue-rotate(${Math.round((p.params.hue||0)*360)}deg)${p.params.inten>1.15?' saturate(1.3)':''}`;
+const makeThumbs=async()=>{const need=Aether.LIST.filter(w=>!thumbs[w.id]);if(!need.length)return;let te;try{te=new Aether($('thumbcv'),{id:need[0].id,imgBase:'img/',maxDpr:1,preserve:true})}catch(e){return}
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ for(const w of need){te.set(w.id);const T=/fluid|particles/.test(w.id)?2400:1200,t0=performance.now();
+  while(performance.now()-t0<T){if(/fluid|particles|ripple|fog|chrome/.test(w.id)){const k=(performance.now()-t0)/T;te.pointer(.2+k*.6,.5+Math.sin(k*9)*.25,w.id==='particles'&&k>.7)}await wait(30)}
+  try{thumbs[w.id]=$('thumbcv').toDataURL('image/jpeg',.82);LS.set('thumbs',thumbs);refreshThumbs()}catch(e){}}
+ te.destroy();try{($('thumbcv').getContext('webgl2')||$('thumbcv').getContext('webgl')).getExtension('WEBGL_lose_context').loseContext()}catch(e){}};
+const refreshThumbs=()=>{document.querySelectorAll('[data-th]').forEach(el=>{const p=byId(el.dataset.th);if(!p)return;const u=thumbOf(p);if(u){el.style.backgroundImage=`url(${u})`;el.style.setProperty('--ld',0)}});$('npT').style.backgroundImage=thumbOf(cur)?`url(${thumbOf(cur)})`:'';$('npT').style.filter=filt(cur)};
+
+/* ---------- cards ---------- */
+const sw=p=>`linear-gradient(135deg,${(W[p.world]||W.mesh).sw.join(',')})`;
+const card=(p,badge)=>`<button class="card" data-id="${esc(p.id)}" aria-label="Preview ${esc(p.name)}"><div class="im" data-th="${esc(p.id)}" style="--bg:${sw(p)};--f:${filt(p)}">${badge?`<span class="badge">${esc(badge)}</span>`:''}<span class="hv ${favs.includes(p.id)?'on':''}" data-fav="${esc(p.id)}" role="button" aria-label="Favorite"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span></div><div class="tx"><b>${esc(p.name)}</b><small>${esc(p.colName||(p.media?'My media':'Original'))} · ${esc((W[p.world]||{}).name||'')}</small></div></button>`;
+document.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const c=e.target.closest('.card');if(c){const p=byId(c.dataset.id);if(p)preview(p)}},true);
+document.addEventListener('dblclick',e=>{const c=e.target.closest('.card');if(c)apply()});
+const markCards=()=>document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===cur.id));
+
+/* ---------- discover ---------- */
+const F={mood:null,color:null,type:null};
+const MOODS=['calm','dreamy','energetic','dark'],COLORS=[['blue','#3fb8ff'],['green','#47e891'],['pink','#ff8fd0'],['purple','#a66bff'],['warm','#ffb36b'],['mono','#c9ccd6']],TYPES=[['interactive','Touch reactive'],['water','Water'],['space','Space'],['abstract','Abstract']];
+const TYPEOF={fluid:['interactive','abstract'],ripple:['interactive','water'],fog:['interactive','water'],particles:['interactive','space','abstract'],chrome:['interactive','abstract'],aurora:['interactive','space'],mesh:['interactive','abstract'],warp:['interactive','space'],media:['interactive']};
+$('filters').innerHTML=MOODS.map(m=>`<button class="fc" data-k="mood" data-v="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+COLORS.map(([c,h])=>`<button class="fc" data-k="color" data-v="${c}"><s style="--c:${h}"></s>${c[0].toUpperCase()+c.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+TYPES.map(([t,n])=>`<button class="fc" data-k="type" data-v="${t}">${n}</button>`).join('');
+$('filters').addEventListener('click',e=>{const b=e.target.closest('.fc');if(!b)return;F[b.dataset.k]=F[b.dataset.k]===b.dataset.v?null:b.dataset.v;$('filters').querySelectorAll('.fc').forEach(x=>x.classList.toggle('on',F[x.dataset.k]===x.dataset.v));renderDiscover()});
+$('q').addEventListener('input',renderDiscover);
+function renderDiscover(){const q=$('q').value.trim().toLowerCase();
+ const list=[...mine,...BUILT].filter(p=>(!F.mood||p.mood===F.mood)&&(!F.color||p.color===F.color)&&(!F.type||(TYPEOF[p.world]||[]).includes(F.type))&&(!q||[p.name,p.mood,p.color,p.colName,(W[p.world]||{}).name,(W[p.world]||{}).tag].join(' ').toLowerCase().includes(q)));
+ $('dgrid').innerHTML=list.length?list.map(p=>card(p,p.col?null:(p.id.startsWith('m-')?'Mine':null))).join(''):'<div class="empty" style="grid-column:1/-1"><em>Nothing matches</em>Try another mood or color.</div>';refreshThumbs();markCards()}
+function renderColls(){$('colls').innerHTML=COL.map(([cid,cn,cd])=>{const items=BUILT.filter(b=>b.col===cid);return`<div class="coll"><div class="bnr" data-th="${items[0].id}" style="--bg:${sw(items[0])};filter:${filt(items[0])}"><div><h3>${cn}</h3><p>${cd}</p></div></div><div class="grid">${items.map(p=>card(p)).join('')}</div><div style="margin-top:10px"><button class="b2" data-mkpl="${cid}">Make a playlist from this collection</button></div></div>`}).join('');refreshThumbs();markCards()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mkpl]');if(!b)return;const c=COL.find(x=>x[0]===b.dataset.mkpl);playlists.push({id:'pl'+Date.now(),name:c[1],items:BUILT.filter(x=>x.col===c[0]).map(x=>x.id),every:15,shuffle:true,tod:false,on:false});savePl();go('playlists');toast('Playlist created')});
+
+/* ---------- favorites + library ---------- */
+const toggleFav=id=>{favs=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];LS.set('favs',favs);document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(x=>x.classList.toggle('on',favs.includes(id)));$('bFav').classList.toggle('on',favs.includes(cur.id));renderLib();badges()};
+$('bFav').onclick=()=>toggleFav(cur.id);
+function renderLib(){const fv=favs.map(byId).filter(Boolean);$('lfav').innerHTML=fv.length?fv.map(p=>card(p)).join(''):'<div class="empty" style="grid-column:1/-1"><em>No favorites yet</em>Tap the heart on any wallpaper.</div>';
+ $('lmine').innerHTML=mine.length?mine.map(p=>card(p,'Mine')).join(''):'<div class="empty" style="grid-column:1/-1"><em>Nothing made yet</em>Open Creator to make your first wallpaper.</div>';
+ $('lmedia').innerHTML=medias.length?medias.map(p=>card(p,p.media.kind==='video'?'Video':'Photo')).join(''):'<div class="empty" style="grid-column:1/-1"><em>No media yet</em>Import a video or photo to use it as a wallpaper.</div>';refreshThumbs();markCards()}
+const mediaThumb=(src,kind)=>new Promise(res=>{const c=document.createElement('canvas');c.width=320;c.height=200;const x=c.getContext('2d');const fin=el=>{try{const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight,s=Math.max(320/w,200/h);x.drawImage(el,(320-w*s)/2,(200-h*s)/2,w*s,h*s);res(c.toDataURL('image/jpeg',.8))}catch(e){res(null)}};
+ if(kind==='video'){const v=document.createElement('video');v.muted=true;v.crossOrigin='anonymous';v.preload='auto';v.src=src;v.addEventListener('loadeddata',()=>{v.currentTime=Math.min(1,v.duration/3||0)});v.addEventListener('seeked',()=>fin(v),{once:true});v.addEventListener('error',()=>res(null))}else{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>fin(i);i.onerror=()=>res(null);i.src=src}});
+const addMedia=async(src,kind,name,mid)=>{const thumb=await mediaThumb(src,kind);const p={id:mid||('x-'+Date.now()),name:name.replace(/\.[^.]+$/,'').slice(0,40)||'My media',world:'media',params:{},media:{src,kind,thumb,mid},colName:'My media',mood:'calm',color:'mono'};medias.unshift(p);renderLib();return p};
+const importFile=f=>{if(!f)return;const kind=f.type.startsWith('video')?'video':'image';const url=URL.createObjectURL(f);return addMedia(url,kind,f.name)};
+$('bImport').onclick=()=>APP?post({cmd:'import'}):$('fImport').click();
+$('fImport').addEventListener('change',async e=>{const p=await importFile(e.target.files[0]);if(p){preview(p);toast('Added to your media')}e.target.value=''});
+window.__media=async m=>{if(medias.find(x=>x.id===m.id))return;const p=await addMedia(m.url,m.kind,m.name,m.id);if(m.select){Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:p.name,world:layer,params:{},media:p.media,colName:'Draft'});creatorBusy=false}};
+
+/* ---------- info + quick tune ---------- */
+const setR=(id,v)=>{const r=$(id);r.value=v;r.style.setProperty('--v',((v-r.min)/(r.max-r.min)*100)+'%')};
+function renderInfo(){const w=W[cur.world]||W.mesh;$('iN').textContent=cur.name;$('iK').textContent=cur.media?'Your media':(cur.colName&&cur.col?cur.colName+' collection':'Interactive world');
+ $('iT').innerHTML=[w.name,cur.mood,cur.color,...(TYPEOF[cur.world]||[]).slice(0,1)].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
+ setR('qh',Math.round(live.hue*100));setR('qs',Math.round(live.speed*100));setR('qi',Math.round(live.inten*100));$('qhv').textContent=Math.round(live.hue*360)+'°';$('qsv').textContent=live.speed.toFixed(1)+'x';$('qiv').textContent=Math.round(live.inten*100)+'%';
+ $('bFav').classList.toggle('on',favs.includes(cur.id));$('npN').textContent=onDesk?onDesk.name:cur.name;refreshThumbs();if(!creatorBusy)loadCreatorFrom(cur)}
+['qh','qs','qi'].forEach(id=>$(id).addEventListener('input',()=>{live.hue=$('qh').value/100;live.speed=$('qs').value/100;live.inten=$('qi').value/100;eng&&eng.setParams(live);renderInfoLite()}));
+const renderInfoLite=()=>{setR('qh',Math.round(live.hue*100));setR('qs',Math.round(live.speed*100));setR('qi',Math.round(live.inten*100));$('qhv').textContent=Math.round(live.hue*360)+'°';$('qsv').textContent=live.speed.toFixed(1)+'x';$('qiv').textContent=Math.round(live.inten*100)+'%'};
+
+/* ---------- apply ---------- */
+let onDesk=byId(LS.get('desk',cur.id))||cur;
+const snapshot=()=>({id:cur.id,name:cur.name,world:cur.world,params:Object.assign({},live),media:cur.media?{kind:cur.media.kind,mid:cur.media.mid||null,src:cur.media.mid?null:cur.media.src}:null});
+function apply(){const s=snapshot();onDesk=cur;LS.set('desk',cur.id);$('npN').textContent=cur.name;refreshThumbs();
+ if(APP){post({cmd:'apply',preset:s,display:$('dTarget').value});toast('Wallpaper set')}else{toast('Set on this preview. Get the Mac app to put it on your desktop.')}}
+$('bApply').onclick=apply;
+
+/* ---------- creator ---------- */
+let creatorMedia=null,creatorBusy=false;
+const SL=[['bright','Brightness',-40,40,100],['contr','Contrast',50,160,100],['sat','Saturation',0,200,100],['hue','Color shift',0,100,100],['blur','Soft focus',0,100,100],['grain','Film grain',0,100,100],['vig','Vignette',0,100,100],['vspeed','Playback speed',25,300,100]];
+$('cSl').innerHTML=SL.map(([k,n,a,b])=>`<div class="mini"><label for="c-${k}">${n} <span id="cv-${k}"></span></label><input id="c-${k}" type="range" min="${a}" max="${b}" class="${k==='hue'?'hue':''}"></div>`).join('');
+const fmtS={bright:v=>(v>0?'+':'')+Math.round(v*100),contr:v=>Math.round(v*100)+'%',sat:v=>Math.round(v*100)+'%',hue:v=>Math.round(v*360)+'°',blur:v=>Math.round(v*100)+'%',grain:v=>Math.round(v*100)+'%',vig:v=>Math.round(v*100)+'%',vspeed:v=>v.toFixed(2)+'x'};
+const syncSl=()=>SL.forEach(([k,,,,d])=>{setR('c-'+k,Math.round(live[k]*d));$('cv-'+k).textContent=fmtS[k](live[k])});
+SL.forEach(([k,,,,d])=>$('c-'+k).addEventListener('input',e=>{live[k]=e.target.value/d;eng&&eng.setParams(live);syncSl();renderInfoLite()}));
+let layer='media';
+$('cLayer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+ const p={id:'draft',name:$('cName').value||'Draft',world:layer,params:Object.assign({},live),media:creatorMedia,colName:'Draft'};creatorBusy=true;preview(p,true);creatorBusy=false});
+function loadCreatorFrom(p){syncSl();if(p.media){creatorMedia=p.media;$('cMedia').textContent=p.name}if(/media|ripple|fog/.test(p.world)){layer=p.world;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.l===layer))}}
+const pickCreator=()=>APP?post({cmd:'import',select:true}):$('cFile').click();
+$('cDrop').onclick=pickCreator;$('cDrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCreator()}});
+const useCreatorFile=async f=>{const p=await importFile(f);if(!p)return;Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:$('cName').value,world:layer,params:Object.assign({},live),media:creatorMedia,colName:'Draft'});creatorBusy=false};
+$('cFile').addEventListener('change',e=>{useCreatorFile(e.target.files[0]);e.target.value=''});
+['dragover','dragenter'].forEach(t=>$('cDrop').addEventListener(t,e=>{e.preventDefault();$('cDrop').classList.add('over')}));['dragleave','drop'].forEach(t=>$('cDrop').addEventListener(t,e=>{e.preventDefault();$('cDrop').classList.remove('over')}));
+$('cDrop').addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f&&!APP)useCreatorFile(f)});
+$('cReset').onclick=()=>{Object.assign(live,DEF);eng&&eng.setParams(live);syncSl();renderInfoLite()};
+$('cSave').onclick=()=>{const name=($('cName').value||'My wallpaper').slice(0,40);const p={id:'m-'+Date.now(),name,world:creatorMedia?layer:cur.world,params:Object.assign({},live),media:creatorMedia,mood:'calm',color:'mono',colName:'My creations'};
+ mine.unshift(p);LS.set('mine',mine.filter(x=>!x.media||x.media.mid));preview(p,true);renderLib();renderDiscover();toast('Saved to your Library');if(APP)post({cmd:'saveMine',preset:Object.assign({},p,{media:p.media?{kind:p.media.kind,mid:p.media.mid}:null})})};
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))),dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+$('cCopy').onclick=()=>{const s=snapshot();delete s.media;const code='AETHER:'+enc(s);$('cCode').value=code;try{navigator.clipboard.writeText(code).then(()=>$('cMsg').textContent='Copied',()=>$('cMsg').textContent='Code is in the box')}catch(e){$('cMsg').textContent='Code is in the box'}};
+$('cLoad').onclick=()=>{try{const o=dec($('cCode').value.replace(/^AETHER:/,''));if(!W[o.world])throw 0;const p={id:'m-'+Date.now(),name:String(o.name||'Shared').slice(0,40),world:o.world,params:Object.assign({},DEF,o.params||{}),colName:'My creations',mood:'calm',color:'mono'};mine.unshift(p);LS.set('mine',mine.filter(x=>!x.media));preview(p);renderLib();renderDiscover();$('cMsg').textContent='Loaded into your Library'}catch(e){$('cMsg').textContent='That code does not look right'}};
+
+/* ---------- playlists ---------- */
+const EVERY=[[1,'Every minute'],[5,'Every 5 minutes'],[15,'Every 15 minutes'],[30,'Every 30 minutes'],[60,'Every hour'],[180,'Every 3 hours'],[1440,'Once a day'],[0,'Each time you wake the Mac']];
+const SLOTS=['Morning','Afternoon','Evening','Night'];
+const savePl=()=>{LS.set('pls',playlists);renderPl();badges();if(APP)post({cmd:'playlists',playlists:playlists.map(pl=>Object.assign({},pl,{presets:pl.items.map(byId).filter(Boolean).map(p=>({id:p.id,name:p.name,world:p.world,params:Object.assign({},DEF,p.params),media:p.media?{kind:p.media.kind,mid:p.media.mid}:null}))}))})};
+function renderPl(){$('pls').innerHTML=playlists.length?playlists.map(pl=>`<div class="pl ${pl.on?'on':''}" data-pl="${pl.id}"><div class="t"><input value="${esc(pl.name)}" data-a="name" aria-label="Playlist name"><button class="b1" style="flex:none;min-height:36px" data-a="play">${pl.on?'Stop':'Play'}</button><button class="b2" style="min-height:36px" data-a="del">Delete</button></div>
+ <div class="strip">${pl.items.length?pl.items.map((id,i)=>{const p=byId(id);if(!p)return'';return`<div class="it"><div class="im" data-th="${esc(p.id)}" style="--bg:${sw(p)};--f:${filt(p)}"></div>${pl.tod?`<span class="slot">${SLOTS[i%4]}</span>`:''}<button data-a="rm" data-i="${i}" aria-label="Remove">×</button><small>${esc(p.name)}</small></div>`}).join(''):'<span style="color:var(--mut);font-size:13px">Empty. Preview a wallpaper and press the plus button to add it here.</span>'}</div>
+ <div class="opts"><select data-a="every" aria-label="Change interval">${EVERY.map(([v,n])=>`<option value="${v}" ${+pl.every===v?'selected':''}>${n}</option>`).join('')}</select><span class="lab"><button class="sw" role="switch" aria-checked="${pl.shuffle}" data-a="shuffle" aria-label="Shuffle"></button>Shuffle</span><span class="lab"><button class="sw" role="switch" aria-checked="${pl.tod}" data-a="tod" aria-label="Time of day"></button>Time of day</span><button class="b2" style="min-height:32px;font-size:12px" data-a="addcur">Add current</button></div></div>`).join(''):'<div class="empty"><em>No playlists yet</em>Make one from a collection, or create a new one and add wallpapers to it.</div>';refreshThumbs()}
+$('pls').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const pl=playlists.find(x=>x.id===b.closest('[data-pl]').dataset.pl);if(!pl)return;const a=b.dataset.a;
+ if(a==='play'){const was=pl.on;playlists.forEach(x=>x.on=false);pl.on=!was;if(pl.on)startPl(pl);else stopPl()}
+ else if(a==='del'){if(pl.on)stopPl();playlists=playlists.filter(x=>x!==pl)}
+ else if(a==='rm')pl.items.splice(+b.dataset.i,1);else if(a==='shuffle')pl.shuffle=!pl.shuffle;else if(a==='tod')pl.tod=!pl.tod;else if(a==='addcur'){if(!pl.items.includes(cur.id))pl.items.push(cur.id)}else return;savePl()});
+$('pls').addEventListener('change',e=>{const b=e.target.closest('[data-a]');if(!b)return;const pl=playlists.find(x=>x.id===b.closest('[data-pl]').dataset.pl);if(!pl)return;if(b.dataset.a==='name')pl.name=b.value.slice(0,40)||'Playlist';if(b.dataset.a==='every')pl.every=+b.value;savePl()});
+$('bNewPl').onclick=()=>{playlists.push({id:'pl'+Date.now(),name:'New playlist',items:favs.slice(0,8),every:15,shuffle:false,tod:false,on:false});savePl()};
+$('bAddPl').onclick=()=>{if(!playlists.length)playlists.push({id:'pl'+Date.now(),name:'My playlist',items:[],every:15,shuffle:false,tod:false,on:false});const pl=playlists.find(x=>x.on)||playlists[playlists.length-1];if(!pl.items.includes(cur.id))pl.items.push(cur.id);savePl();toast('Added to '+pl.name)};
+let plTimer=null,plIdx=0;
+const slotNow=()=>{const h=new Date().getHours();return h>=5&&h<12?0:h>=12&&h<17?1:h>=17&&h<21?2:3};
+const stepPl=pl=>{const items=pl.items.map(byId).filter(Boolean);if(!items.length)return;let p;if(pl.tod){p=items[slotNow()%items.length]}else if(pl.shuffle){let i;do{i=Math.floor(Math.random()*items.length)}while(items.length>1&&i===plIdx);plIdx=i;p=items[i]}else{plIdx=(plIdx+1)%items.length;p=items[plIdx]}preview(p);onDesk=p;$('npN').textContent=p.name};
+function startPl(pl){stopPl(true);plIdx=-1;stepPl(pl);if(!APP){const ms=pl.tod?60000:Math.max(1,pl.every||1)*60000;plTimer=setInterval(()=>stepPl(pl),ms)}$('npP').hidden=false;$('npPT').textContent=pl.name+' playing';toast(pl.name+' is playing')}
+function stopPl(q){clearInterval(plTimer);plTimer=null;$('npP').hidden=true;if(!q)toast('Playlist stopped')}
+
+/* ---------- displays + settings ---------- */
+let displays=[{key:'main',name:'Built-in Display',size:'3024 × 1964',preset:null}],dmode='mirror';
+function renderDisp(){$('dMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===dmode));
+ $('disp').innerHTML=displays.map(d=>{const p=(dmode==='each'&&d.preset&&byId(d.preset))||onDesk;return`<div class="dc"><div class="sc" data-th="${esc(p.id)}" style="--bg:${sw(p)};--f:${filt(p)}"></div><b>${esc(d.name)}</b><small>${esc(d.size||'')}</small>${dmode==='each'?`<div style="margin-top:10px"><button class="b2" style="width:100%" data-disp="${esc(d.key)}">Show current preview here</button></div>`:''}</div>`}).join('');
+ $('dTarget').innerHTML='<option value="all">All displays</option>'+(dmode==='each'?displays.map(d=>`<option value="${esc(d.key)}">${esc(d.name)}</option>`).join(''):'');refreshThumbs()}
+$('dMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dmode=b.dataset.m;renderDisp();if(APP)post({cmd:'displayMode',mode:dmode})});
+$('disp').addEventListener('click',e=>{const b=e.target.closest('[data-disp]');if(!b)return;const d=displays.find(x=>x.key===b.dataset.disp);d.preset=cur.id;if(APP)post({cmd:'apply',preset:snapshot(),display:d.key});renderDisp();toast('Set on '+d.name)});
+window.__displays=(list,mode)=>{displays=list;dmode=mode||dmode;renderDisp()};
+const SET=[['fps','Frame rate','Lower uses less power.',[[30,'30 fps'],[60,'60 fps'],[120,'Unlimited']]],['quality','Render quality','Higher looks sharper on Retina screens.',[[1,'Battery saver'],[1.25,'Balanced'],[2,'Retina']]],
+['pauseFull','Pause behind fullscreen apps','Rests while a fullscreen app or window covers the desktop.'],['pauseBat','Pause on battery','Saves power when you are unplugged.'],['lowPower','Pause in Low Power Mode','Follows the system Low Power Mode.'],
+['react','React to cursor','Wallpapers respond when you are on the desktop.'],['match','Match Lock Screen and Spaces','Saves a still frame as your system wallpaper.'],['login','Open at login','Start Aether when you log in.']];
+function renderSet(){$('sets').innerHTML=SET.map(([k,n,d,opts])=>`<div class="row"><div><b>${n}</b><small>${d}</small></div>${opts?`<select data-s="${k}" aria-label="${n}">${opts.map(([v,t])=>`<option value="${v}" ${settings[k]==v?'selected':''}>${t}</option>`).join('')}</select>`:`<button class="sw" role="switch" aria-label="${n}" aria-checked="${!!settings[k]}" data-s="${k}"></button>`}</div>`).join('')}
+const saveSet=()=>{LS.set('set',settings);eng&&eng.setParams({fps:settings.fps>=120?0:settings.fps});if(APP)post({cmd:'settings',settings})};
+$('sets').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;settings[b.dataset.s]=!settings[b.dataset.s];b.setAttribute('aria-checked',settings[b.dataset.s]);saveSet()});
+$('sets').addEventListener('change',e=>{const s=e.target.closest('select[data-s]');if(!s)return;settings[s.dataset.s]=+s.value;saveSet()});
+
+/* ---------- nav ---------- */
+const NAV=[['discover','Discover','<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'],['collections','Collections','<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],['library','Library','<path d="M4 19V5M9 19V5M14 19l-3-14M19 19 16 5"/>'],['creator','Creator','<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'],['playlists','Playlists','<path d="M3 6h12M3 12h12M3 18h8"/><circle cx="18" cy="17" r="3"/><path d="M21 17V6"/>'],['displays','Displays','<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'],['settings','Settings','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>']];
+$('nav').innerHTML=NAV.map(([k,n,ic],i)=>(i===2?'<div class="sh">Yours</div>':i===5?'<div class="sh">Mac</div>':'')+`<button class="nv ${k==='discover'?'on':''}" data-p="${k}"><svg viewBox="0 0 24 24">${ic}</svg>${n}<b id="bd-${k}" hidden></b></button>`).join('');
+const go=k=>{document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.p===k));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+k));if(k==='library')renderLib();if(k==='collections')renderColls();if(k==='displays')renderDisp();$('scroll').scrollTo({top:0})};
+$('nav').addEventListener('click',e=>{const b=e.target.closest('.nv');if(b)go(b.dataset.p)});
+const badges=()=>{const set=(k,n)=>{const b=$('bd-'+k);b.hidden=!n;b.textContent=n};set('library',favs.length+mine.length+medias.length);set('playlists',playlists.length)};
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))apply();if(e.key==='f'||e.key==='F')toggleFav(cur.id)});
+
+/* ---------- app bridge ---------- */
+window.__boot=s=>{if(s.settings)Object.assign(settings,s.settings);if(s.displays)displays=s.displays;if(s.mode)dmode=s.mode;if(s.medias)s.medias.forEach(m=>window.__media(m));if(s.mine)mine=s.mine.concat(mine.filter(x=>!s.mine.find(y=>y.id===x.id)));if(s.playlists)playlists=s.playlists.map(p=>Object.assign({},p,{items:p.items||[]}));renderSet();renderDisp();renderPl();renderDiscover();badges()};
+
+renderInfo();renderDiscover();renderPl();renderSet();renderDisp();badges();syncSl();setTimeout(makeThumbs,600);
+if(APP)post({cmd:'ready'});
+})();
+</script>
+</body>
+</html>

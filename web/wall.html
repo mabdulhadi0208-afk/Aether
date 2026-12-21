@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aether wallpaper</title>
+<meta name="claude:search" content="A single fullscreen Aether live wallpaper: an interactive WebGL scene such as fluid ink, water ripples, fog glass, particle swarm, liquid metal, aurora, soft color fields or a star warp that reacts to the cursor and touch.">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:default}canvas{display:block;width:100vw;height:100vh;touch-action:none}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="engine.js"></script>
+<script>
+(()=>{
+const q=new URLSearchParams(location.search);
+const eng=new Aether(document.getElementById('c'),{id:q.get('w')||'fluid',imgBase:'img/',maxDpr:+(q.get('dpr')||1.5),preserve:q.get('preserve')==='1'});
+eng.setParams({hue:+(q.get('hue')||0),speed:+(q.get('speed')||1),inten:+(q.get('inten')||1)});
+const cv=document.getElementById('c');
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height]};
+let down=false;
+cv.addEventListener('pointerdown',e=>{down=true;const[x,y]=pt(e);eng.pointer(x,y,true)});
+addEventListener('pointerup',()=>{down=false;eng.pointer(-1)});
+cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);eng.pointer(x,y,down)});
+window.__ptr=(x,y,d)=>eng.pointer(x,y,!!d);
+window.__set=id=>eng.set(id);
+window.__params=p=>eng.setParams(p);
+window.__pause=b=>eng.pause(!!b);
+window.__image=src=>eng.setImage(src);
+window.__apply=p=>{try{if(typeof p==='string')p=JSON.parse(p);if(p.media&&p.media.src)eng.setMedia(p.media.src,p.media.kind);else if(eng.media())eng.setMedia(null);eng.set(p.world||'fluid');eng.setParams(p.params||{});}catch(e){}};
+window.__fps=f=>eng.setParams({fps:f>=120?0:f});
+window.__ready=true;
+})();
+</script>
+</body>
+</html>
