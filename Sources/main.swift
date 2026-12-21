@@ -4,6 +4,7 @@ import WebKit
 import ServiceManagement
 import IOKit.ps
 import UniformTypeIdentifiers
+import Sparkle
 
 let kWalls: [(id: String, name: String)] = [
     ("fluid", "Ink"), ("ripple", "Lake"), ("fog", "Fog Glass"), ("particles", "Swarm"),
@@ -140,6 +141,15 @@ final class WallWindow: NSWindow {
     required init?(coder: NSCoder) { fatalError("not supported") }
 }
 
+// MARK: - Updates (Sparkle, the same updater Backdrop uses)
+final class UpdateUI: NSObject, SPUStandardUserDriverDelegate {
+    var supportsGentleScheduledUpdateReminders: Bool { true }
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
 // MARK: - App
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate {
     var walls: [WallWindow] = []
@@ -152,6 +162,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var snapWork: DispatchWorkItem?
     var playTimer: Timer?
     var playIndex = -1
+    let updateUI = UpdateUI()
+    var updater: SPUStandardUpdaterController?
+    var updatesEnabled: Bool { !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty }
+    var version: String { (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0" }
 
     var webRoot: URL { Bundle.main.resourceURL!.appendingPathComponent("web") }
     var supportDir: URL {
@@ -167,6 +181,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        if updatesEnabled {
+            updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: updateUI)
+            if let auto = Prefs.settings["autoUpdate"] as? Bool { updater?.updater.automaticallyDownloadsUpdates = auto }
+        }
         wallConfig = makeConfig(studio: false)
         buildStatus()
         buildWalls()
@@ -407,6 +425,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         m.addItem(item("Import Video or Photo…", #selector(importFromMenu)))
         m.addItem(item(userPaused ? "Resume" : "Pause", #selector(togglePause), "p"))
         m.addItem(.separator())
+        if updater != nil { m.addItem(item("Check for Updates…", #selector(checkUpdates))) }
+        let v = NSMenuItem(title: "Aether \(version)", action: nil, keyEquivalent: ""); v.isEnabled = false; m.addItem(v)
         m.addItem(item("Quit Aether", #selector(quit), "q"))
         status.menu = m
         js(studioWeb, "window.__now&&__now(\(jsonString(Prefs.preset)))")
@@ -422,6 +442,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         schedulePlaylist()
     }
     @objc func togglePause() { userPaused.toggle(); updatePause() }
+    @objc func checkUpdates() { NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true); updater?.checkForUpdates(nil) }
     @objc func quit() { NSApp.terminate(nil) }
     @objc func importFromMenu() { importMedia(select: false) }
 
@@ -475,6 +496,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     func windowWillClose(_ n: Notification) {
         if (n.object as? NSWindow) === studio { NSApp.setActivationPolicy(.accessory) }
     }
+    func applicationDidResignActive(_ n: Notification) {
+        if studio?.isVisible != true && !NSApp.windows.contains(where: { $0.isVisible && !($0 is WallWindow) && $0.level == .normal }) { NSApp.setActivationPolicy(.accessory) }
+    }
 
     func sendDisplays() {
         let list: [[String: Any]] = walls.map { w in
@@ -493,6 +517,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             let medias = Prefs.medias.map { ["id": $0["id"] ?? "", "name": $0["name"] ?? "", "kind": $0["kind"] ?? "video", "url": "aether://media/\($0["id"] ?? "")"] }
             var settings = Prefs.settings
             settings["login"] = SMAppService.mainApp.status == .enabled
+            settings["autoUpdate"] = updater?.updater.automaticallyDownloadsUpdates ?? false
+            settings["updates"] = updatesEnabled
+            settings["version"] = version
             let boot: [String: Any] = ["settings": settings, "mode": Prefs.mode, "medias": medias, "mine": Prefs.mine, "playlists": Prefs.playlists]
             js(studioWeb, "__boot(\(jsonString(boot)))")
             sendDisplays()
@@ -503,6 +530,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             else { var pd = Prefs.perDisplay; pd[target] = p; Prefs.perDisplay = pd; Prefs.mode = "each" }
             applyAll(); sendDisplays()
         case "import": importMedia(select: b["select"] as? Bool ?? false)
+        case "checkUpdates": checkUpdates()
         case "saveMine":
             if let p = b["preset"] as? [String: Any] { var m = Prefs.mine; m.insert(p, at: 0); Prefs.mine = m }
         case "playlists":
@@ -523,6 +551,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 if !login && SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
             }
             if !Prefs.setting("react") { walls.forEach { js($0.web, "__ptr(-1,-1,0)") } }
+            if let auto = s["autoUpdate"] as? Bool { updater?.updater.automaticallyDownloadsUpdates = auto }
             if Prefs.num("quality", 1.25) != oldQ { buildWalls() } else { updatePause(); applyAll() }
         default: break
         }
