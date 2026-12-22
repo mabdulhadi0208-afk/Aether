@@ -57,8 +57,8 @@ body.web .side{padding-top:18px}
 .hero{position:sticky;top:0;z-index:4;background:linear-gradient(var(--bg) 85%,transparent);padding:22px 0 18px;margin:0 -2px}
 body.app-mode .hero{padding-top:40px}
 .stagebox{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:18px;align-items:stretch}
-.stg{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px #000,inset 0 0 0 1px #ffffff1f}
-.stg canvas{width:100%;height:100%;display:block;touch-action:none;transition:opacity .45s var(--ease),filter .45s var(--ease)}
+.stg{position:relative;width:100%;min-height:330px;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 30px 70px -30px #000,inset 0 0 0 1px #ffffff1f}
+.stg canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .45s var(--ease),filter .45s var(--ease)}
 .stg canvas.sw{opacity:0;filter:blur(14px)}
 .stg .tip{position:absolute;left:12px;bottom:12px;padding:6px 11px;border-radius:999px;font-size:12px;background:#0007;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid #ffffff26;pointer-events:none;transition:opacity .5s}
 .stg .full{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0007;backdrop-filter:blur(12px);border:1px solid #ffffff26}
@@ -84,7 +84,7 @@ input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:var(
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;margin-top:-5.5px;box-shadow:0 2px 8px #000a}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
 .hue{--tr:linear-gradient(90deg,#ff5f6d,#ffc371,#47e891,#3fb8ff,#a66bff,#ff5f6d)}
-@media(max-width:1000px){.stagebox{grid-template-columns:minmax(0,1fr)}.hero{position:static}}
+@media(max-width:1000px){.stagebox{grid-template-columns:minmax(0,1fr)}.stg{min-height:0;aspect-ratio:16/9}.hero{position:static}}
 </style>
 <div class="hero" id="hero">
 <div class="stagebox">
