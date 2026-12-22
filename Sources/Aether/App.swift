@@ -76,6 +76,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         dn.addObserver(self, selector: #selector(unlocked), name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil, suspensionBehavior: .deliverImmediately)
         // Stops macOS from putting a "background" app to sleep and freezing the wallpaper.
         awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Live wallpaper")
+        let st = Timer(timeInterval: 5, target: self, selector: #selector(writeStatus), userInfo: nil, repeats: true)
+        RunLoop.main.add(st, forMode: .common)
         let dog = Timer(timeInterval: 4, target: self, selector: #selector(watchdog), userInfo: nil, repeats: true)
         RunLoop.main.add(dog, forMode: .common)
         let t = Timer(timeInterval: 1.0 / 60.0, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
@@ -218,6 +220,19 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let wk = DispatchWorkItem { [weak self] in self?.buildWalls() }
         screenWork = wk
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: wk)
+    }
+
+    /// What is running right now, kept next to the source for troubleshooting. Never leaves this Mac by itself.
+    @objc func writeStatus() {
+        guard let dir = updater.source?.appendingPathComponent("build"), let w = walls.first else { return }
+        let p = preset(for: w)
+        w.web.evaluateJavaScript("JSON.stringify(window.__info?__info():{})") { [weak self] r, e in
+            guard let self = self else { return }
+            let s: [String: Any] = ["time": "\(Date())", "version": self.version, "app": Bundle.main.bundlePath, "macOS": ProcessInfo.processInfo.operatingSystemVersionString,
+                "wallpaper": p["name"] as? String ?? "", "scene": p["world"] as? String ?? "", "paused": self.isPaused, "covered": w.occluded, "page": r as? String ?? "\(String(describing: e))",
+                "displays": NSScreen.screens.count, "touchCapable": NSScreen.screens.map { self.hasTouch($0) }, "touchLayers": self.touchLayers.count, "fingerSeen": self.sawFinger, "failedUpdate": Prefs.d.string(forKey: "failedUpdate") ?? ""]
+            try? jsonString(s).write(to: dir.appendingPathComponent("status.json"), atomically: true, encoding: .utf8)
+        }
     }
 
     /// Restarts a page that stopped drawing. The still frame covers for it meanwhile.

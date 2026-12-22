@@ -51,6 +51,7 @@ jobs:
           OLD=$(pgrep -x Aether); echo 9.9.9 > VERSION; for i in $(seq 1 16); do sleep 5; [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Aether.app/Contents/Info.plist)" = 9.9.9 ] && break; done; sleep 4
           echo "RESULT self-update old=$OLD new=$(pgrep -x Aether)"
           sed 's/^/LOG /' "$LOG" | tail -25
+          sed 's/^/RESULT upd: /' build/update.log | tail -14; sleep 8; echo "RESULT status $(cat build/status.json)"; ls -la /Applications | grep -i aether | sed 's/^/RESULT /'
           ls ~/Library/Logs/DiagnosticReports | grep -i aether && cat ~/Library/Logs/DiagnosticReports/Aether* | head -60 || echo "RESULT no crash reports"
       - name: Save the screenshots
         if: always()
