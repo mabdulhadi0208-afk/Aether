@@ -1,0 +1,37 @@
+2026-12-22 10:30:20.982 defaults[2062:9767] Could not parse: {"match":false}.  Try single-quoting it.
+== old
+  z Finder  -2147483603
+  z Aether  -2147483623
+  z Dock Wallpaper- -2147483624
+  z Window Server Desktop -2147483626
+2026-12-22T10:30:23Z start 1.0.0 macOS Version 15.8.3 (Build 24H241)
+2026-12-22T10:30:29Z wall d25165824 level=-2147483623 visible=true paused=false page={} err=none
+RESULT old: MOVING
+== new
+  z Finder  -2147483603
+  z Aether  -2147483604
+  z Dock Wallpaper- -2147483624
+  z Window Server Desktop -2147483626
+2026-12-22T10:30:58Z start 1.0.0 macOS Version 15.8.3 (Build 24H241)
+2026-12-22T10:31:03Z wall d25165824 level=-2147483604 visible=true paused=false page={} err=none
+RESULT new: MOVING
+2026-12-22 10:31:18.097 defaults[2905:12929] Could not parse: {"match":false,"pauseBat":true}.  Try single-quoting it.
+== battery
+  z Finder  -2147483603
+  z Aether  -2147483604
+  z Dock Wallpaper- -2147483624
+  z Window Server Desktop -2147483626
+2026-12-22T10:31:20Z start 1.0.0 macOS Version 15.8.3 (Build 24H241)
+2026-12-22T10:31:25Z wall d25165824 level=-2147483604 visible=true paused=false page={} err=none
+RESULT battery: MOVING
+2026-12-22 10:31:40.119 defaults[3334:14328] Could not parse: {"match":false}.  Try single-quoting it.
+2026-12-22 10:31:40.135 defaults[3335:14330] Could not parse: {"id":"w-aurora","name":"Aurora","world":"aurora","params":{}}.  Try single-quoting it.
+== aurora
+  z Finder  -2147483603
+  z Aether  -2147483604
+  z Dock Wallpaper- -2147483624
+  z Window Server Desktop -2147483626
+2026-12-22T10:31:42Z start 1.0.0 macOS Version 15.8.3 (Build 24H241)
+2026-12-22T10:31:47Z wall d25165824 level=-2147483604 visible=true paused=false page={} err=none
+RESULT aurora: MOVING
+no crash reports
