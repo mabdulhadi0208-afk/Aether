@@ -449,14 +449,14 @@ void main(){vec2 as=vec2(AR(),1.),p=uv*as,m=mouse.xy*as,q=p-m;float t=time*speed
  vec2 v=trail>.5?texture2D(T,uv).xy:vec2(0.);
  float X=uv.x*as.x,fine=n1(X*150.)-.5,mid=n1(X*34.+9.)-.5;
  /* slow sway, each group of strings with its own rhythm */
- float sway=sin(uv.y*2.4+t*.75+X*2.2)*.0042+sin(uv.y*4.1-t*.95+X*4.)*.0016;
+ float sway=sin(uv.y*2.4+t*.75+X*2.2)*.0030+sin(uv.y*4.1-t*.95+X*4.)*.0011;
  /* a finger parts the strings, then they ring */
  float near=exp(-q.x*q.x*95.-q.y*q.y*6.)*mouse.z;
- float ring=sin(uv.y*13.+t+mid*4.)*sin(time*13.+mid*6.)*v.y;
- float dx=sway*inten-v.x*.10-q.x*near*.62+ring*.0075;
+ float ring=sin(uv.y*9.+t)*sin(time*13.+X*3.)*v.y;
+ float dx=sway*inten-v.x*.10-q.x*near*.62+ring*.0055;
  float lit=0.;
- for(int i=0;i<4;i++){float a=taps[i].z;if(a<0.)continue;float ddx=(uv.x-taps[i].x)*as.x,ddy=abs(uv.y-taps[i].y),fr=a*1.15+fine*.10;float col_=exp(-ddx*ddx*(90./(1.+a*7.)))*exp(-a*1.5);
-  dx+=sin(ddy*46.-a*30.)*exp(-pow((ddy-fr)*5.,2.))*col_*.010;lit+=exp(-pow((ddy-fr)*(ddy>fr?26.:7.),2.))*col_*1.5;}
+ for(int i=0;i<4;i++){float a=taps[i].z;if(a<0.)continue;float ddx=(uv.x-taps[i].x)*as.x,ddy=sqrt((uv.y-taps[i].y)*(uv.y-taps[i].y)+.004)-.063,fr=a*1.15;float col_=exp(-ddx*ddx*(90./(1.+a*7.)))*exp(-a*1.5);
+  dx+=sin(ddy*24.-a*26.)*exp(-pow((ddy-fr)*4.5,2.))*col_*.0055;lit+=exp(-pow((ddy-fr)*(ddy>fr?26.:7.),2.))*col_*1.5;}
  vec2 u=cover(uv+vec2(dx/as.x,0.));float ca=(.0002+abs(v.x)*.0012+v.y*.0003)/as.x;
  vec3 col=vec3(smp(u+vec2(ca,0.)).r,smp(u).g,smp(u-vec2(ca,0.)).b);
  if(blur>.001){vec3 b=col;for(int i=0;i<10;i++){float a=float(i)*.628;b+=smp(u+vec2(cos(a),sin(a))*blur*.012);}col=b/11.;}
@@ -468,14 +468,17 @@ void main(){vec2 as=vec2(AR(),1.),p=uv*as,m=mouse.xy*as,q=p-m;float t=time*speed
  float g1=n1(sx*3.1+2.),g2=n1(sx*9.+30.);
  float la=.5+.5*sin(u.y*3.4+t*1.05+g1*7.5+s2*1.1),lb=.5+.5*sin(u.y*2.1+t*.62-g2*5.+sx*2.4+2.);
  float glow=smoothstep(.22,.92,la*.62+lb*.50)*(.80+.40*w);
- float rest=.13;col*=mix(1.,mix(rest,1.48,glow),clamp(inten,0.,1.2));
- /* Long streaks: single strings catch the light and carry it down. */
- float k1=floor(sx*64.),kr=h21(vec2(k1,5.)),kc=t*(.15+.13*kr)+kr*19.,kp=fract(kc),kg=step(.50,h21(vec2(k1,floor(kc)+3.)));
- float ky=u.y-(1.6-kp*2.3),ks=smoothstep(.62,0.,ky)*smoothstep(-.05,.05,ky)*smoothstep(.5,.05,abs(fract(sx*64.)-.5))*(.35+.65*s1);
- col+=(1.-clamp(col,0.,1.))*ks*kg*mask*vec3(.74,.86,1.)*.95*inten;
+ /* The picture itself never fades out. Only the light on top of it moves. */
+ float amt=clamp(inten,0.,1.4),peak=smoothstep(.45,1.,glow);
+ col*=mix(1.,mix(.80,1.06,glow),min(amt,1.));
+ col+=(1.-clamp(col,0.,1.))*(col*1.15+vec3(.030,.042,.062)*mask*(.4+.6*w))*peak*amt;
+ /* Thin streaks: single strings catch the light and carry it down. */
+ float k1=floor(sx*170.),kr=h21(vec2(k1,5.)),kc=t*(.13+.12*kr)+kr*19.,kp=fract(kc),kg=step(.72,h21(vec2(k1,floor(kc)+3.)));
+ float ky=u.y-(1.6-kp*2.3),ks=smoothstep(.60,0.,ky)*smoothstep(-.03,.03,ky)*smoothstep(.5,.15,abs(fract(sx*170.)-.5));
+ col+=(1.-clamp(col,0.,1.))*ks*kg*mask*vec3(.70,.84,1.)*.60*amt;
  /* now and then a spark of color slides down a string */
- float id=floor(sx*170.),r=h21(vec2(id,11.)),cyc=t*(.085+.085*r)+r*37.,ph=fract(cyc),go=step(.91,h21(vec2(id,floor(cyc))));
- float sy=1.25-ph*1.9,ly=u.y-sy;float tail=smoothstep(.62,0.,ly)*smoothstep(-.03,.03,ly);float th=smoothstep(.5,.12,abs(fract(sx*170.)-.5));
+ float id=floor(sx*230.),r=h21(vec2(id,11.)),cyc=t*(.085+.085*r)+r*37.,ph=fract(cyc),go=step(.95,h21(vec2(id,floor(cyc))));
+ float sy=1.25-ph*1.9,ly=u.y-sy;float tail=smoothstep(.62,0.,ly)*smoothstep(-.03,.03,ly);float th=smoothstep(.5,.12,abs(fract(sx*230.)-.5));
  float x=clamp(ly/.62,0.,1.);vec3 sc=mix(mix(vec3(1.,.16,.05),vec3(1.,.70,.22),smoothstep(0.,.32,x)),mix(vec3(.95,.97,1.),vec3(.22,.55,1.),smoothstep(.55,1.,x)),smoothstep(.28,.62,x));
  col=mix(col,sc*1.1,clamp(tail*th*go*mask*(.85+.5*v.y)*inten,0.,1.));
  /* glow: the touched strings light up along their length */
