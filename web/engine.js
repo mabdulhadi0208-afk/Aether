@@ -441,7 +441,7 @@ void main(){vec2 as=vec2(AR(),1.),p=(uv-.5)*as,m=(mouse.xy-.5)*as,q=p-m;float t=
   /* Ribbons: every thin column of the picture is a string. Light runs along them, a finger parts them, and they ring after. */
   E.strands = function (c) {
     const upd = c.HF ? c.prog('precision highp float;varying vec2 uv;uniform sampler2D T;uniform vec4 seg;uniform vec2 f;uniform float ar,dt,on;void main(){vec4 v=texture2D(T,uv);vec4 n=(texture2D(T,uv+vec2(0.,.012))+texture2D(T,uv-vec2(0.,.012)))*.5;v=mix(v,n,.35);v.x*=exp(-dt*2.6);v.y*=exp(-dt*1.1);vec2 a=vec2(ar,1.),p=uv*a,s=seg.xy*a,b=seg.zw*a-s;float h=clamp(dot(p-s,b)/max(dot(b,b),1e-6),0.,1.);vec2 d=p-s-b*h;float k=exp(-d.x*d.x*150.-d.y*d.y*26.);v.x+=(f.x*.9+clamp(d.x*9.,-1.,1.)*length(f)*.35)*k*on;v.y=max(v.y,k*on*min(1.,length(f)*5.+.12));gl_FragColor=vec4(clamp(v.x,-1.,1.),clamp(v.y,0.,1.),0.,1.);}') : null;
-    const show = c.prog(c.HEAD + `uniform sampler2D img,T;uniform float ia,has,trail,bright,contr,sat,blur,grain,vig;uniform vec4 taps[4];
+    const show = c.prog(c.HEAD + `uniform sampler2D img,T;uniform float ia,has,trail,bright,contr,sat,blur,grain,vig,age;uniform vec4 taps[4];
 vec2 cover(vec2 u){float ar=AR();vec2 s=ar>ia?vec2(1.,ia/ar):vec2(ar/ia,1.);return (u-.5)*s*.985+.5;}
 vec3 smp(vec2 u){return has>.5?texture2D(img,clamp(u,.001,.999)).rgb:vec3(.35,.45,.6)*(.2+.8*n2(vec2(u.x*260.,u.y*.6)))*smoothstep(0.,1.,u.y);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h21(vec2(i,3.7)),h21(vec2(i+1.,3.7)),f);}
@@ -449,7 +449,7 @@ void main(){vec2 as=vec2(AR(),1.),p=uv*as,m=mouse.xy*as,q=p-m;float t=time*speed
  vec2 v=trail>.5?texture2D(T,uv).xy:vec2(0.);
  float X=uv.x*as.x,fine=n1(X*150.)-.5,mid=n1(X*34.+9.)-.5;
  /* slow sway, each group of strings with its own rhythm */
- float sway=sin(uv.y*2.2+t*.30+X*1.6)*.0016+sin(uv.y*3.7-t*.38+mid*3.)*.0006;
+ float sway=sin(uv.y*2.4+t*.75+X*2.2)*.0042+sin(uv.y*4.1-t*.95+X*4.)*.0016;
  /* a finger parts the strings, then they ring */
  float near=exp(-q.x*q.x*95.-q.y*q.y*6.)*mouse.z;
  float ring=sin(uv.y*13.+t+mid*4.)*sin(time*13.+mid*6.)*v.y;
@@ -466,15 +466,15 @@ void main(){vec2 as=vec2(AR(),1.),p=uv*as,m=mouse.xy*as,q=p-m;float t=time*speed
  float w=n2(vec2(sx*170.,u.y*1.1+t*(.05+.07*s1)+s1*20.));
  /* Slow light: broad glows travel along the strings, so parts of the picture come up while others sink into the dark. */
  float g1=n1(sx*3.1+2.),g2=n1(sx*9.+30.);
- float la=.5+.5*sin(u.y*2.7+t*.27+g1*7.5+s2*.9),lb=.5+.5*sin(u.y*1.6+t*.17-g2*5.+sx*1.7+2.);
- float glow=smoothstep(.12,.95,la*.62+lb*.50)*(.80+.40*w);
- float rest=.30;col*=mix(1.,mix(rest,1.30,glow),clamp(inten,0.,1.4));
+ float la=.5+.5*sin(u.y*3.4+t*1.05+g1*7.5+s2*1.1),lb=.5+.5*sin(u.y*2.1+t*.62-g2*5.+sx*2.4+2.);
+ float glow=smoothstep(.22,.92,la*.62+lb*.50)*(.80+.40*w);
+ float rest=.13;col*=mix(1.,mix(rest,1.48,glow),clamp(inten,0.,1.2));
  /* Long streaks: single strings catch the light and carry it down. */
- float k1=floor(sx*64.),kr=h21(vec2(k1,5.)),kc=t*(.040+.035*kr)+kr*19.,kp=fract(kc),kg=step(.62,h21(vec2(k1,floor(kc)+3.)));
+ float k1=floor(sx*64.),kr=h21(vec2(k1,5.)),kc=t*(.15+.13*kr)+kr*19.,kp=fract(kc),kg=step(.50,h21(vec2(k1,floor(kc)+3.)));
  float ky=u.y-(1.6-kp*2.3),ks=smoothstep(.62,0.,ky)*smoothstep(-.05,.05,ky)*smoothstep(.5,.05,abs(fract(sx*64.)-.5))*(.35+.65*s1);
- col+=(1.-clamp(col,0.,1.))*ks*kg*mask*vec3(.74,.86,1.)*.62*inten;
+ col+=(1.-clamp(col,0.,1.))*ks*kg*mask*vec3(.74,.86,1.)*.95*inten;
  /* now and then a spark of color slides down a string */
- float id=floor(sx*170.),r=h21(vec2(id,11.)),cyc=t*(.026+.026*r)+r*37.,ph=fract(cyc),go=step(.94,h21(vec2(id,floor(cyc))));
+ float id=floor(sx*170.),r=h21(vec2(id,11.)),cyc=t*(.085+.085*r)+r*37.,ph=fract(cyc),go=step(.91,h21(vec2(id,floor(cyc))));
  float sy=1.25-ph*1.9,ly=u.y-sy;float tail=smoothstep(.62,0.,ly)*smoothstep(-.03,.03,ly);float th=smoothstep(.5,.12,abs(fract(sx*170.)-.5));
  float x=clamp(ly/.62,0.,1.);vec3 sc=mix(mix(vec3(1.,.16,.05),vec3(1.,.70,.22),smoothstep(0.,.32,x)),mix(vec3(.95,.97,1.),vec3(.22,.55,1.),smoothstep(.55,1.,x)),smoothstep(.28,.62,x));
  col=mix(col,sc*1.1,clamp(tail*th*go*mask*(.85+.5*v.y)*inten,0.,1.));
@@ -482,9 +482,11 @@ void main(){vec2 as=vec2(AR(),1.),p=uv*as,m=mouse.xy*as,q=p-m;float t=time*speed
  float band=exp(-q.x*q.x*150.)*exp(-abs(q.y)*2.1)*mouse.z;float en=min(band*.95+v.y*.85+lit,1.6);
  vec3 warm=mix(vec3(.62,.80,1.),vec3(1.,.72,.38),smoothstep(-.35,.45,fine+mid));
  col+=(1.-clamp(col,0.,1.))*(col*en*1.25+warm*en*mask*(.03+.13*w));
+ /* Opening: light pours down the strings and draws the picture out of the dark. */
+ if(age<5.){float fr=age*.62-(1.-u.y)*1.0-s1*.42-g1*.35,on=smoothstep(0.,.22,fr);col*=on;col+=mask*vec3(.80,.90,1.)*exp(-abs(fr-.05)*16.)*(1.-smoothstep(3.6,5.,age))*(.35+.65*s1);}
  col=(col-.5)*contr+.5+bright;lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,sat);col=hrot(col,hue*6.2831);col*=1.-dot(uv-.5,uv-.5)*vig*.35;
  col+=(h21(uv*res+fract(time)*91.)-.5)*grain*.05*mask;gl_FragColor=vec4(clamp(col,0.,1.),1.);}`);
-    let T = null, ix = .5, iy = .5, n = 0, strum = 3; const taps = new Float32Array(16).fill(-1);
+    let T = null, ix = .5, iy = .5, n = 0, strum = 6, age = 0; const taps = new Float32Array(16).fill(-1);
     const alloc = () => { if (!upd) return; if (T) T.free(); const a = c.canvas.width / c.canvas.height; T = c.dfbo(Math.max(96, Math.round(300 * a)), 160, true, true); if (!T.ok) { T.free(); T = null; } };
     alloc();
     const tap = (x, y) => { taps.set([x, y, 0, 0], n * 4); n = (n + 1) % 4; };
@@ -495,15 +497,16 @@ void main(){vec2 as=vec2(AR(),1.),p=uv*as,m=mouse.xy*as,q=p-m;float t=time*speed
         med.update(); const P = c.P, pr = c.params;
         for (let i = 0; i < 4; i++) if (taps[i * 4 + 2] >= 0) { taps[i * 4 + 2] += dt; if (taps[i * 4 + 2] > 3.2) taps[i * 4 + 2] = -1; }
         P.clicks.forEach(([x, y]) => tap(x, y));
+        if (med.tex) age += dt;
         /* Left alone, it strums itself softly. */
-        if (P.active < .3 && t > strum) { tap(.08 + Math.random() * .84, .25 + Math.random() * .5); strum = t + 9 + Math.random() * 8; }
+        if (P.active < .3 && t > strum) { tap(.08 + Math.random() * .84, .25 + Math.random() * .5); strum = t + 4 + Math.random() * 4; }
         if (T) {
           let x0 = P.px, y0 = P.py, x1 = P.x, y1 = P.y, on = P.moved ? 1 : 0;
           if (P.active < .3) { const s = t * .22; x1 = .5 + Math.sin(s * 1.3) * .44; y1 = .5 + Math.sin(s * 1.9 + 1) * .3; x0 = ix; y0 = iy; on = Math.abs(x1 - x0) + Math.abs(y1 - y0) < .1 ? .5 : 0; ix = x1; iy = y1; }
           const lim = v => Math.max(-.4, Math.min(.4, v * 6));
           c.use(upd, { T: T.read, seg: [x0, y0, x1, y1], f: [lim(x1 - x0), lim(y1 - y0)], ar: c.canvas.width / c.canvas.height, dt, on }); c.draw(T.write); T.swap();
         }
-        const u = c.uni(); Object.assign(u, { taps, ia: med.ia, has: med.tex ? 1 : 0, trail: T ? 1 : 0, bright: pr.bright, contr: pr.contr, sat: pr.sat, blur: pr.blur, grain: pr.grain, vig: pr.vig });
+        const u = c.uni(); Object.assign(u, { taps, age, ia: med.ia, has: med.tex ? 1 : 0, trail: T ? 1 : 0, bright: pr.bright, contr: pr.contr, sat: pr.sat, blur: pr.blur, grain: pr.grain, vig: pr.vig });
         if (med.tex) u.img = med.tex; if (T) u.T = T.read; c.use(show, u); c.draw(null);
       }
     };

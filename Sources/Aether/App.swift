@@ -376,7 +376,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         snapWork?.cancel()
         let wk = DispatchWorkItem { [weak self] in self?.snapshot() }
         snapWork = wk
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: wk)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 7, execute: wk)
     }
     func snapshot() {
         let dir = supportDir, stamp = Int(Date().timeIntervalSince1970)
