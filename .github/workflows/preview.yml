@@ -16,6 +16,8 @@ jobs:
           mkdir -p shots
           hdiutil attach build/Aether.dmg
           open /Volumes/Aether; sleep 8; screencapture -x shots/dmg.png || true
+          osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
+          sleep 4; screencapture -x shots/dark.png || true
           osascript -e 'tell application "Finder" to close every window' || true
           cp -R build/Aether.app /Applications/ && (open /Applications/Aether.app || true); sleep 5
           pgrep -x Aether && echo "APP RUNNING" || echo "APP NOT RUNNING"
