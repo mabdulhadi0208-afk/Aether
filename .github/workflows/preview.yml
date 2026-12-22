@@ -1,24 +1,27 @@
-name: Preview on a real Mac
+name: Test the on-Mac updater
 on:
   push:
     branches: [preview]
 permissions:
   contents: write
 jobs:
-  preview:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, macos-14, macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
+  test:
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: bash build.sh
-      - name: Screenshot the installer window and the running app
+      - name: Update, change one file, update again, then let the app update itself
         run: |
-          bash scripts/desktop-test.sh 2>&1 | tee shots.txt; mkdir -p shots; cp shots.txt shots/
-      - name: Save screenshots to the preview-shots branch
-        run: |
-          cd shots && git init -q -b shots-${{ matrix.os }} && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Preview screenshots"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-${{ matrix.os }}
+          V() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Aether.app/Contents/Info.plist; }
+          defaults write com.dooli.aether firstRun -bool false
+          bash update.sh; sleep 5; echo "RESULT first install: $(V) running=$(pgrep -x Aether)"
+          echo "// touched" >> Sources/Aether/WallWindow.swift
+          bash update.sh; sleep 5; echo "RESULT one file changed: $(V) running=$(pgrep -x Aether)"
+          OLD=$(pgrep -x Aether); echo 1.1.1 > VERSION
+          for i in $(seq 1 24); do sleep 5; [ "$(V)" = 1.1.1 ] && break; done; sleep 4
+          echo "RESULT self-update: $(V) old=$OLD new=$(pgrep -x Aether)"
+          OLD=$(pgrep -x Aether); echo "this is broken" >> Sources/Aether/Log.swift; echo 1.1.2 > VERSION; sleep 60
+          echo "RESULT broken update: $(V) old=$OLD now=$(pgrep -x Aether)"
+          git checkout -q . ; bash build.sh; ls -la build/Aether.dmg; codesign --verify --deep build/Aether.app && echo "RESULT dmg ok"; lipo -archs build/Aether.app/Contents/MacOS/Aether
+          tail -30 "$HOME/Library/Application Support/Aether/log.txt"
+          ls ~/Library/Logs/DiagnosticReports | grep -i aether || echo "RESULT no crash reports"

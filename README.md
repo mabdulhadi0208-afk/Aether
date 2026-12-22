@@ -6,12 +6,12 @@ Free interactive live wallpapers for Mac. Eight touch-reactive worlds, your own 
 
 First launch: drag Aether to Applications and open it. If macOS blocks it, go to System Settings > Privacy & Security and click Open Anyway. Aether lives in your menu bar.
 
-## Build it yourself
+## Update it on your own Mac
 
-```bash
-bash build.sh
-```
+Double-click `Update Aether.command` (or run `bash update.sh`). It recompiles only the Swift files that changed, packs and signs the app, and copies it into /Applications.
 
-Compiles from `Sources/main.swift`, bundles `web/`, signs the app, installs it to /Applications and makes `build/Aether.dmg`.
+After that first run it updates itself: whenever `VERSION` changes in this folder, Aether rebuilds and restarts.
 
-Every push to `main` builds the DMG on GitHub Actions and publishes it as the latest release.
+## Make the DMG
+
+`bash build.sh` makes `build/Aether.dmg`. Changing `VERSION` on `main` also publishes it as the latest release for the website's download button.

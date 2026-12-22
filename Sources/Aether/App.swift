@@ -1,169 +1,13 @@
-// Aether: free interactive live wallpapers for macOS.
 import Cocoa
 import WebKit
 import ServiceManagement
 import IOKit.ps
 import UniformTypeIdentifiers
-import Sparkle
 
 let kWalls: [(id: String, name: String)] = [
     ("fluid", "Ink"), ("ripple", "Lake"), ("fog", "Fog Glass"), ("particles", "Swarm"),
     ("chrome", "Liquid Metal"), ("aurora", "Aurora"), ("mesh", "Bloom"), ("warp", "Warp")
 ]
-
-// MARK: - Log (~/Library/Application Support/Aether/log.txt)
-let env = ProcessInfo.processInfo.environment
-func log(_ s: String) {
-    let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Aether")
-    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    let f = dir.appendingPathComponent("log.txt")
-    let line = "\(ISO8601DateFormatter().string(from: Date())) \(s)\n"
-    if let size = (try? FileManager.default.attributesOfItem(atPath: f.path))?[.size] as? NSNumber, size.intValue > 200_000 { try? FileManager.default.removeItem(at: f) }
-    if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
-    else { try? line.write(to: f, atomically: true, encoding: .utf8) }
-}
-
-// MARK: - JSON helpers
-func jsonString(_ o: Any) -> String {
-    guard JSONSerialization.isValidJSONObject(o), let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return "null" }
-    return s
-}
-func jsonObject(_ s: String?) -> Any? {
-    guard let s = s, let d = s.data(using: .utf8) else { return nil }
-    return try? JSONSerialization.jsonObject(with: d)
-}
-
-// MARK: - Preferences
-enum Prefs {
-    static let d = UserDefaults.standard
-    static func bool(_ k: String, _ def: Bool) -> Bool { d.object(forKey: k) as? Bool ?? def }
-    static var preset: [String: Any] {
-        get { jsonObject(d.string(forKey: "preset")) as? [String: Any] ?? ["id": "w-fluid", "name": "Ink", "world": "fluid", "params": [String: Any]()] }
-        set { d.set(jsonString(newValue), forKey: "preset") }
-    }
-    static var perDisplay: [String: [String: Any]] {
-        get { jsonObject(d.string(forKey: "perDisplay")) as? [String: [String: Any]] ?? [:] }
-        set { d.set(jsonString(newValue), forKey: "perDisplay") }
-    }
-    static var mode: String { get { d.string(forKey: "displayMode") ?? "mirror" } set { d.set(newValue, forKey: "displayMode") } }
-    static var medias: [[String: String]] {
-        get { jsonObject(d.string(forKey: "medias")) as? [[String: String]] ?? [] }
-        set { d.set(jsonString(newValue), forKey: "medias") }
-    }
-    static var mine: [[String: Any]] {
-        get { jsonObject(d.string(forKey: "mine")) as? [[String: Any]] ?? [] }
-        set { d.set(jsonString(newValue), forKey: "mine") }
-    }
-    static var playlists: [[String: Any]] {
-        get { jsonObject(d.string(forKey: "playlists")) as? [[String: Any]] ?? [] }
-        set { d.set(jsonString(newValue), forKey: "playlists") }
-    }
-    static var settings: [String: Any] {
-        get {
-            var s: [String: Any] = ["fps": 60, "quality": 1.25, "pauseFull": true, "pauseBat": false, "lowPower": false, "react": true, "match": true, "login": true]
-            if let o = jsonObject(d.string(forKey: "settings")) as? [String: Any] { s.merge(o) { _, n in n } }
-            return s
-        }
-        set { d.set(jsonString(newValue), forKey: "settings") }
-    }
-    static func setting(_ k: String) -> Bool { settings[k] as? Bool ?? true }
-    static func num(_ k: String, _ def: Double) -> Double { (settings[k] as? NSNumber)?.doubleValue ?? def }
-}
-
-// MARK: - Serves bundled web files and the user's media on aether://
-final class SchemeHandler: NSObject, WKURLSchemeHandler {
-    let root: URL
-    let resolveMedia: (String) -> URL?
-    init(root: URL, resolveMedia: @escaping (String) -> URL?) { self.root = root.standardizedFileURL; self.resolveMedia = resolveMedia }
-
-    func mime(_ ext: String) -> String {
-        ["html": "text/html", "js": "text/javascript", "css": "text/css", "webp": "image/webp", "png": "image/png", "jpg": "image/jpeg",
-         "jpeg": "image/jpeg", "heic": "image/heic", "gif": "image/gif", "svg": "image/svg+xml", "mp4": "video/mp4", "m4v": "video/mp4",
-         "mov": "video/quicktime", "webm": "video/webm"][ext.lowercased()] ?? "application/octet-stream"
-    }
-
-    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
-        guard let url = task.request.url else { return }
-        let fail = { task.didFailWithError(NSError(domain: "aether", code: 404)) }
-        if url.host == "media" {
-            guard let file = resolveMedia(url.lastPathComponent),
-                  let attrs = try? FileManager.default.attributesOfItem(atPath: file.path),
-                  let size = (attrs[.size] as? NSNumber)?.int64Value, let fh = try? FileHandle(forReadingFrom: file) else { fail(); return }
-            defer { try? fh.close() }
-            var start: Int64 = 0, end: Int64 = size - 1, partial = false
-            if let r = task.request.value(forHTTPHeaderField: "Range"), r.hasPrefix("bytes=") {
-                let parts = r.dropFirst(6).split(separator: "-", omittingEmptySubsequences: false)
-                if let s = Int64(parts.first ?? "") { start = s }
-                if parts.count > 1, let e = Int64(parts[1]) { end = e }
-                partial = true
-            }
-            end = min(end, size - 1, start + 8 * 1024 * 1024 - 1)
-            guard start <= end else { fail(); return }
-            try? fh.seek(toOffset: UInt64(start))
-            let data = fh.readData(ofLength: Int(end - start + 1))
-            var h = ["Content-Type": mime(file.pathExtension), "Content-Length": "\(data.count)", "Accept-Ranges": "bytes", "Access-Control-Allow-Origin": "*"]
-            if partial || data.count < size { h["Content-Range"] = "bytes \(start)-\(start + Int64(data.count) - 1)/\(size)" }
-            if let resp = HTTPURLResponse(url: url, statusCode: (partial || data.count < size) ? 206 : 200, httpVersion: "HTTP/1.1", headerFields: h) {
-                task.didReceive(resp); task.didReceive(data); task.didFinish()
-            }
-            return
-        }
-        var path = url.path
-        if path.isEmpty || path == "/" { path = "/studio.html" }
-        let file = root.appendingPathComponent(String(path.dropFirst())).standardizedFileURL
-        guard file.path.hasPrefix(root.path), let data = try? Data(contentsOf: file) else { fail(); return }
-        let h = ["Content-Type": mime(file.pathExtension), "Content-Length": "\(data.count)", "Access-Control-Allow-Origin": "*"]
-        if let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: h) {
-            task.didReceive(resp); task.didReceive(data); task.didFinish()
-        }
-    }
-    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
-}
-
-// MARK: - One borderless window per display, behind the desktop icons.
-final class WallWindow: NSWindow {
-    let web: WKWebView
-    let display: NSScreen
-    let key: String
-    var hasPointer = false
-    var occluded = false
-    var loaded = false
-
-    init(screen: NSScreen, config: WKWebViewConfiguration) {
-        display = screen
-        key = App.key(for: screen)
-        web = WKWebView(frame: NSRect(origin: .zero, size: screen.frame.size), configuration: config)
-        super.init(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-        setFrame(screen.frame, display: true)
-        // One step under the desktop icons, so it is always above the system wallpaper.
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(env["AETHER_OLD_LEVEL"] == nil ? .desktopIconWindow : .desktopWindow)) - (env["AETHER_OLD_LEVEL"] == nil ? 1 : 0))
-        canHide = false
-        animationBehavior = .none
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
-        ignoresMouseEvents = true
-        isOpaque = true
-        hasShadow = false
-        backgroundColor = .black
-        isReleasedWhenClosed = false
-        let root = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
-        root.wantsLayer = true
-        root.layer?.backgroundColor = NSColor.black.cgColor
-        web.autoresizingMask = [.width, .height]
-        root.addSubview(web)
-        contentView = root
-        orderFrontRegardless()
-    }
-    required init?(coder: NSCoder) { fatalError("not supported") }
-}
-
-// MARK: - Updates (Sparkle, the same updater Backdrop uses)
-final class UpdateUI: NSObject, SPUStandardUserDriverDelegate {
-    var supportsGentleScheduledUpdateReminders: Bool { true }
-    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
-    }
-}
 
 // MARK: - App
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate {
@@ -177,9 +21,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var snapWork: DispatchWorkItem?
     var playTimer: Timer?
     var playIndex = -1
-    let updateUI = UpdateUI()
-    var updater: SPUStandardUpdaterController?
-    var updatesEnabled: Bool { !((Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String) ?? "").isEmpty }
+    let updater = SourceUpdater()
     var version: String { (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0" }
 
     var webRoot: URL { Bundle.main.resourceURL!.appendingPathComponent("web") }
@@ -196,10 +38,9 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func applicationDidFinishLaunching(_ n: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        if updatesEnabled {
-            updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: updateUI)
-            if let auto = Prefs.settings["autoUpdate"] as? Bool { updater?.updater.automaticallyDownloadsUpdates = auto }
-        }
+        updater.onChange = { [weak self] in self?.refreshMenu() }
+        let u = Timer(timeInterval: 10, repeats: true) { [weak self] _ in if Prefs.setting("autoUpdate") { self?.updater.check() } }
+        RunLoop.main.add(u, forMode: .common)
         if !Prefs.bool("power2", false) {
             // Earlier versions paused on battery by default, which left the desktop frozen.
             Prefs.d.set(true, forKey: "power2")
@@ -464,7 +305,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         m.addItem(item("Import Video or Photo…", #selector(importFromMenu)))
         m.addItem(item(userPaused ? "Resume" : "Pause", #selector(togglePause), "p"))
         m.addItem(.separator())
-        if updater != nil { m.addItem(item("Check for Updates…", #selector(checkUpdates))) }
+        if updater.source != nil { m.addItem(updater.busy ? item("Updating…", nil) : item(updater.available.map { "Update to \($0)" } ?? "Rebuild and Update", #selector(checkUpdates))) }
         let v = NSMenuItem(title: "Aether \(version)", action: nil, keyEquivalent: ""); v.isEnabled = false; m.addItem(v)
         m.addItem(item("Quit Aether", #selector(quit), "q"))
         status.menu = m
@@ -481,7 +322,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         schedulePlaylist()
     }
     @objc func togglePause() { userPaused.toggle(); updatePause() }
-    @objc func checkUpdates() { NSApp.setActivationPolicy(.regular); NSApp.activate(ignoringOtherApps: true); updater?.checkForUpdates(nil) }
+    @objc func checkUpdates() { updater.run() }
     @objc func quit() { NSApp.terminate(nil) }
     @objc func importFromMenu() { importMedia(select: false) }
 
@@ -556,8 +397,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             let medias = Prefs.medias.map { ["id": $0["id"] ?? "", "name": $0["name"] ?? "", "kind": $0["kind"] ?? "video", "url": "aether://media/\($0["id"] ?? "")"] }
             var settings = Prefs.settings
             settings["login"] = SMAppService.mainApp.status == .enabled
-            settings["autoUpdate"] = updater?.updater.automaticallyDownloadsUpdates ?? false
-            settings["updates"] = updatesEnabled
+            settings["autoUpdate"] = Prefs.setting("autoUpdate")
+            settings["updates"] = updater.source != nil
             settings["version"] = version
             let boot: [String: Any] = ["settings": settings, "mode": Prefs.mode, "medias": medias, "mine": Prefs.mine, "playlists": Prefs.playlists]
             js(studioWeb, "__boot(\(jsonString(boot)))")
@@ -590,14 +431,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 if !login && SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
             }
             if !Prefs.setting("react") { walls.forEach { js($0.web, "__ptr(-1,-1,0)") } }
-            if let auto = s["autoUpdate"] as? Bool { updater?.updater.automaticallyDownloadsUpdates = auto }
             if Prefs.num("quality", 1.25) != oldQ { buildWalls() } else { updatePause(); applyAll() }
         default: break
         }
     }
 }
-
-let app = NSApplication.shared
-let delegate = App()
-app.delegate = delegate
-app.run()
