@@ -40,4 +40,4 @@ jobs:
         if: always()
         run: |
           for f in shots/*.png; do sips -Z 1100 -s format jpeg "$f" --out "${f%.png}.jpg" >/dev/null; rm "$f"; done
-          git checkout -q --orphan shots-lock && git rm -rq --cached . && git add -f shots && git -c user.name=ci -c user.email=ci@localhost commit -qm shots && git push -qf origin shots-lock
+          git checkout -q --orphan shots-lock && git rm -rqf --cached . && git add -f shots && git -c user.name=ci -c user.email=ci@localhost commit -qm shots && git push -qf origin shots-lock
