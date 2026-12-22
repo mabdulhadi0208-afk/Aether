@@ -3,7 +3,7 @@
   'use strict';
   const VS = 'attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
   const HEAD = `precision highp float;varying vec2 uv;
-uniform vec2 res;uniform float time,hue,speed,pulse,inten;uniform vec3 mouse;
+uniform vec2 res;uniform float time,hue,speed,pulse,inten,ng;uniform vec3 mouse;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n2(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
@@ -49,7 +49,7 @@ void main(){vec2 p=uv*vec2(AR(),1.);float t=time*.08*speed;
   vec3 col=hsv(fract(hue+.55+fi*.09+sin(t+fi)*.03),.62+.1*sin(fi),1.);
   if(i==5)col=hsv(fract(hue+.95),.5,1.);acc+=col*k;ws+=k;}
  vec3 col=acc/ws;col=mix(col,col*col,.35);col*=.92+.12*fbm(p*3.+t)*inten;col+=pulse*.08;
- col+=(h21(uv*res+fract(time)*91.)-.5)*.03;gl_FragColor=vec4(col,1.);}`,
+ col+=(h21(uv*res+fract(time)*91.)-.5)*ng;gl_FragColor=vec4(col,1.);}`,
     warp: `
 vec3 layer(vec2 p,float z){vec2 g=p*mix(26.,1.2,z);vec2 id=floor(g),f=fract(g)-.5;float r=h21(id);if(r<.55)return vec3(0.);
  vec2 o=(vec2(h21(id+1.7),h21(id+3.3))-.5)*.7;vec2 d=f-o;float s=.02+.06*h21(id+5.);
@@ -169,19 +169,22 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     Object.keys(SHADERS).forEach(k => {
       factories[k] = c => { const pr = c.prog(HEAD + SHADERS[k]); return { frame() { c.use(pr, uni()); c.draw(null); } }; };
     });
-    function uni() { return { res: [canvas.width, canvas.height], time, hue: params.hue, speed: params.speed, inten: params.inten, pulse, mouse: [P.sx, P.sy, P.active] }; }
+    function uni() { return { res: [canvas.width, canvas.height], time, hue: params.hue, speed: params.speed, inten: params.inten, pulse, ng: opts.grain == null ? .012 : opts.grain, mouse: [P.sx, P.sy, P.active] }; }
     ctx.uni = uni;
     Object.assign(factories, Engine.extra);
 
+    /* Soft scenes look identical at low resolution, so they render fewer pixels. */
+    const CAP = { mesh: .5, aurora: 1, chrome: 1, warp: 1.25 };
+    let auto = 1, slow = 0, tick = 0;
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.5, CAP[curId] || 9) * (SHADERS[curId] ? auto : 1);
       const w = Math.max(2, Math.floor(canvas.clientWidth * dpr)), h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; if (cur && cur.resize) cur.resize(); }
     }
     this.set = function (id) {
       if (!factories[id]) id = 'mesh';
       if (cur && cur.destroy) cur.destroy();
-      resize(); curId = id;
+      curId = id; auto = 1; slow = 0; resize();
       try { cur = factories[id](ctx); if (cur === null) { curId = 'mesh'; cur = factories.mesh(ctx); } }
       catch (e) { console.error(e); curId = 'mesh'; cur = factories.mesh(ctx); }
       return curId;
@@ -206,8 +209,12 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
       raf = requestAnimationFrame(frame);
       if (paused) { lastT = now; return; }
       if (params.fps > 0 && now - lastT < 1000 / params.fps - 3) return;
-      let dt = Math.min((now - lastT) / 1000, 1 / 20); lastT = now;
-      resize(); time += dt;
+      const raw = now - lastT;
+      let dt = Math.min(raw / 1000, 1 / 20); lastT = now;
+      /* Drop resolution a step when a scene cannot hold a smooth frame rate. */
+      if (!params.fps && raw < 250) { slow += raw > 24 ? 1 : -.5; if (slow < 0) slow = 0; if (slow > 40 && auto > .5) { auto = Math.max(.5, auto - .2); slow = 0; tick = 0; } }
+      if (tick++ % 20 === 0) resize();
+      time += dt;
       const idle = time - P.last > 2.2;
       P.active += ((idle ? 0 : 1) - P.active) * Math.min(1, dt * 2.5);
       if (idle) { const t = time * .11; P.tx = .5 + Math.sin(t * 1.3) * .32; P.ty = .5 + Math.sin(t * 1.7 + 1.2) * .28; }

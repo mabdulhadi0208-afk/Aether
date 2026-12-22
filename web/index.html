@@ -18,8 +18,8 @@ em{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.0
 [hidden]{display:none!important}
 .glass{background:linear-gradient(160deg,#ffffff1f,#ffffff08 60%);border:1px solid #ffffff2b;backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:inset 0 1px 0 #ffffff3d,0 24px 60px -24px #000c}
 .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
-.gt{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.rv{opacity:0;transform:translateY(46px);filter:blur(10px);transition:opacity 1.3s var(--ease),transform 1.3s var(--ease),filter 1.3s var(--ease)}.rv.in{opacity:1;transform:none;filter:none}
+.gt{padding-right:.06em;background:linear-gradient(100deg,#fff,#fff1cf 55%,#ffd9f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rv{opacity:0;transform:translateY(46px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}.rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}.rv{opacity:1;transform:none;filter:none}}
 </style>
 </head>
@@ -56,8 +56,8 @@ em{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.0
 #cv{display:block;width:100%;height:100%;touch-action:none;transition:opacity .5s var(--ease),filter .5s var(--ease)}
 #cv.sw{opacity:0;filter:blur(18px) saturate(1.6)}
 .scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#0008,transparent 25%,transparent 60%,#000b);opacity:var(--sh,1)}
-.copy{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;pointer-events:none;transform:translateY(calc(-55% - var(--cy,0px)));opacity:var(--co,1);filter:blur(var(--cb,0px))}
-.copy h1{font-size:clamp(58px,11vw,168px);text-shadow:0 12px 70px #0009}
+.copy{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;pointer-events:none;transform:translateY(calc(-55% - var(--cy,0px)));opacity:var(--co,1);will-change:transform,opacity}
+.copy h1{font-size:clamp(58px,11vw,168px)}
 .copy h1 .w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .02em .08em}
 .copy h1 .w>span{display:inline-block;transform:translateY(105%) rotate(5deg);transition:transform 1.5s var(--ease)}
 .ready .copy h1 .w>span{transform:none}
@@ -199,7 +199,10 @@ main{position:relative}
 .sec .lede{margin-left:auto;margin-right:auto;text-align:center;color:#ffffffd6;text-shadow:0 2px 20px #0006}
 .sec .kick{display:flex;justify-content:center;color:#ffffffc8}
 .whead{flex-direction:column;align-items:center!important;text-align:center}
-.glassy,.bx,.st,.stu,.pts div,.card,details{background:linear-gradient(160deg,#ffffff1c,#ffffff08 60%)!important;border:1px solid #ffffff2e!important;backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);box-shadow:inset 0 1px 0 #ffffff33,0 30px 80px -40px #0009}
+.glassy,.bx,.st,.stu,.pts div,.card,details{background:linear-gradient(160deg,#ffffff1c,#ffffff08 60%)!important;border:1px solid #ffffff2e!important;box-shadow:inset 0 1px 0 #ffffff33}
+.card .glass,.vid .glass,.bat .glass,.cov .glass,.btn.glass,.rnav .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:#ffffff2b;box-shadow:inset 0 1px 0 #ffffff3d}
+.card .g{background:#0000006b!important}
+section.off *,section.off *::before,section.off *::after{animation-play-state:paused!important}
 details{padding:22px 26px!important;border-radius:22px;margin-bottom:10px}
 .faq{display:grid}
 .bx p,.st p,.pts span,details p{color:#ffffffc4!important}
@@ -208,9 +211,9 @@ details{padding:22px 26px!important;border-radius:22px;margin-bottom:10px}
 .mq span{color:#ffffffa8!important}
 .inter{position:relative;height:300vh}
 .inter .pin2{position:sticky;top:0;height:100svh;display:grid;place-items:center;overflow:hidden;text-align:center}
-.inter .wd{position:absolute;font-size:clamp(90px,19vw,300px);font-weight:700;letter-spacing:-.065em;line-height:.85;text-shadow:0 20px 90px #0007;opacity:0;transform:scale(.86) translateY(40px);filter:blur(16px);transition:opacity .8s var(--ease),transform 1s var(--ease),filter .8s var(--ease)}
-.inter .wd.on{opacity:1;transform:none;filter:none}
-.inter .wd.out{opacity:0;transform:scale(1.12) translateY(-40px);filter:blur(16px)}
+.inter .wd{position:absolute;font-size:clamp(90px,19vw,300px);font-weight:700;letter-spacing:-.065em;line-height:.85;text-shadow:0 20px 90px #0007;opacity:0;transform:scale(.8) translateY(60px);will-change:transform,opacity;transition:opacity .6s var(--ease),transform .9s var(--ease)}
+.inter .wd.on{opacity:1;transform:none}
+.inter .wd.out{opacity:0;transform:scale(1.18) translateY(-60px)}
 .inter .sub{position:absolute;bottom:12vh;left:0;right:0;font-size:clamp(16px,1.6vw,20px);color:#ffffffd0}
 .inter .dots{position:absolute;right:28px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
 .inter .dots i{width:6px;height:6px;border-radius:50%;background:#ffffff55;transition:background .4s,transform .4s}
@@ -224,7 +227,7 @@ details{padding:22px 26px!important;border-radius:22px;margin-bottom:10px}
 <section class="sec" id="worlds" style="padding-bottom:60px" data-hue=".06">
 <div class="wrap whead"><div class="rv"><div class="kick">Eight worlds, all live</div><h2 class="big">Every one reacts to <em class="gt">you.</em></h2></div><div class="rnav rv" style="padding:0"><button class="glass" id="rp" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="glass" id="rn" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
 <div class="rail" id="rail"></div>
-<p class="wrap" style="color:var(--mut);font-size:13px">Snapshots are rendered live by the same engine that runs on your Mac.</p>
+<p class="wrap" style="color:var(--mut);font-size:13px">Snapshots come from the same engine that runs on your Mac.</p>
 </section>
 
 <style>
@@ -378,7 +381,6 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </section>
 <footer><div class="wrap"><span>Aether. Live wallpapers you can touch.</span><span>Made by Dooli</span></div></footer>
 </main>
-<canvas id="thumbcv" aria-hidden="true" style="position:fixed;left:-10000px;top:0;width:480px;height:300px"></canvas>
 
 <script src="engine.js"></script>
 <script>
@@ -449,13 +451,14 @@ const story=()=>{const r=show.getBoundingClientRect(),H=innerHeight,W=innerWidth
  [lap,desk].forEach(el=>{el.style.left=tx+'px';el.style.top=ty+'px';el.style.width=tw+'px';el.style.height=th+'px'});
  const lo=clamp((e-.55)/.45);lap.style.setProperty('--lo',lo);desk.style.setProperty('--do',clamp((e-.85)/.15));desk.classList.toggle('live',e>.97);
  desk.querySelector('.dk').style.setProperty('--ds',Math.max(18,tw*.03)+'px');
- copy.style.setProperty('--co',(1-clamp(p/.16)).toFixed(3));copy.style.setProperty('--cy',(p*500)+'px');copy.style.setProperty('--cb',(clamp(p/.16)*10)+'px');
+ copy.style.setProperty('--co',(1-clamp(p/.16)).toFixed(3));copy.style.setProperty('--cy',(p*500)+'px');copy.style.visibility=p>.17?'hidden':'';
  cap2.style.top=(ty+th+56)+'px';cap2.style.setProperty('--c2',clamp((p-.45)/.12));
  const auto=p>.62&&p<.97;if(auto!==story.auto){story.auto=auto;drop.classList.toggle('open',auto);$('ae').classList.toggle('on',auto)}
  drop.style.right=Math.max(8,tw*.06)+'px';
  bar.classList.toggle('hid',r.bottom<H*.5||p>.38);nav.classList.toggle('hid',p>.02&&p<.98&&r.bottom>H*.5&&false);
- if(eng)eng.pause(r.bottom<0)};
-addEventListener('scroll',story,{passive:true});addEventListener('resize',story);story();
+ if(eng)eng.pause(r.bottom<H*.02)};
+let sq=false;const onScroll=()=>{if(sq)return;sq=true;requestAnimationFrame(()=>{sq=false;story();interTick();bgPick()})};
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
 const tick=()=>{const d=new Date();$('clk').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});$('ltime').textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).replace(/\s?[AP]M/i,'');$('ldate').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})};tick();setInterval(tick,15000);
 
 /* ---------- worlds rail with real snapshots ---------- */
@@ -475,25 +478,17 @@ const fillMocks=()=>{const t=k=>thumbs[k]?`url(${thumbs[k]})`:null;
  if(b)$('vid').style.setProperty('--t1',b);
  $('mons').innerHTML=`<div class="mon"><div class="s" style="--bg:${a||'#222'}"></div><div class="st"></div><div class="ft"></div></div><div class="mon sm"><div class="s" style="--bg:${d||'#222'}"></div><div class="st"></div><div class="ft"></div></div>`};
 fillMocks();
-const makeThumbs=async()=>{let te;try{te=new Aether($('thumbcv'),{id:'mesh',imgBase:'img/',maxDpr:1,preserve:true})}catch(e){return}
- const wait=ms=>new Promise(r=>setTimeout(r,ms));
- const order=['mesh','aurora','warp','fluid','chrome','particles','ripple','fog'];
- for(const id of order){te.set(id);te.setParams({hue:0,speed:1,inten:1});const interactive=/fluid|particles|ripple|fog|chrome/.test(id);
-  const T=id==='fluid'||id==='particles'?2600:1300;const t0=performance.now();
-  while(performance.now()-t0<T){if(interactive){const k=(performance.now()-t0)/T;te.pointer(.2+k*.6,.5+Math.sin(k*9)*.25,id==='particles'&&k>.7);}await wait(30)}
-  try{applyThumb(id,$('thumbcv').toDataURL('image/jpeg',.86))}catch(e){}}
- te.destroy();const lx=te&&$('thumbcv').getContext('webgl2')||$('thumbcv').getContext('webgl');try{lx&&lx.getExtension('WEBGL_lose_context').loseContext()}catch(e){}};
-setTimeout(makeThumbs,1500);
+L.forEach(w=>applyThumb(w.id,'img/t-'+w.id+'.webp'));
 
 /* ---------- finale engine ---------- */
 /* ---------- living gradient behind everything ---------- */
-let bgE=null,hueT=0,hueC=0;
-try{bgE=new Aether($('bg'),{id:'mesh',imgBase:'img/',maxDpr:.75});bgE.setParams({speed:.8,inten:1})}catch(e){$('bg').style.background='radial-gradient(circle at 30% 30%,#8a5cff,#ff8fd0 45%,#2a1a6e 80%)'}
+let bgE=null,hueT=0,hueC=0,bgOn=null;
+try{bgE=new Aether($('bg'),{id:'mesh',imgBase:'img/',maxDpr:.3,grain:0});bgE.setParams({speed:.8,inten:1,fps:30});bgE.pause(true)}catch(e){$('bg').style.background='radial-gradient(circle at 30% 30%,#8a5cff,#ff8fd0 45%,#2a1a6e 80%)'}
 const secs=[...document.querySelectorAll('[data-hue]')];
-let bgOn=false;
-const bgTick=()=>{const H=innerHeight;let best=null,bd=1e9;secs.forEach(s=>{const r=s.getBoundingClientRect();const d=Math.abs(r.top+Math.min(r.height,H)/2-H/2);if(r.bottom>0&&r.top<H&&d<bd){bd=d;best=s}});
- if(best)hueT=+best.dataset.hue;const showR=show.getBoundingClientRect();const on=showR.bottom<H*.98;if(on!==bgOn){bgOn=on;document.body.classList.toggle('bgon',on);bgE&&bgE.pause(!on)}
- let dh=hueT-hueC;if(dh>.5)dh-=1;if(dh<-.5)dh+=1;hueC=(hueC+dh*.04+1)%1;bgE&&bgE.setParams({hue:hueC});requestAnimationFrame(bgTick)};requestAnimationFrame(bgTick);
+const hueStep=()=>{let dh=hueT-hueC;if(dh>.5)dh-=1;if(dh<-.5)dh+=1;if(Math.abs(dh)<.001){hueC=hueT;hueStep.on=false}else{hueC=(hueC+dh*.05+1)%1;requestAnimationFrame(hueStep)}bgE&&bgE.setParams({hue:hueC})};
+const bgPick=()=>{const H=innerHeight;let best=null,bd=1e9;for(const s of secs){const r=s.getBoundingClientRect();if(r.bottom<=0||r.top>=H)continue;const d=Math.abs(r.top+Math.min(r.height,H)/2-H/2);if(d<bd){bd=d;best=s}}
+ if(best)hueT=+best.dataset.hue;const on=show.getBoundingClientRect().bottom<H*.98;if(on!==bgOn){bgOn=on;document.body.classList.toggle('bgon',on);bgE&&bgE.pause(!on)}
+ if(!hueStep.on&&hueT!==hueC){hueStep.on=true;requestAnimationFrame(hueStep)}};
 addEventListener('pointermove',e=>{if(bgE&&bgOn)bgE.pointer(e.clientX/innerWidth,1-e.clientY/innerHeight,false)},{passive:true});
 addEventListener('pointerdown',e=>{if(bgE&&bgOn&&!e.target.closest('a,button,input,label,summary,iframe'))bgE.pointer(e.clientX/innerWidth,1-e.clientY/innerHeight,true)});
 addEventListener('pointerup',()=>{bgE&&bgE.pointer(-1)});
@@ -501,7 +496,12 @@ addEventListener('pointerup',()=>{bgE&&bgE.pointer(-1)});
 const inter=$('inter'),wds=[...inter.querySelectorAll('.wd')],idots=[...inter.querySelectorAll('.dots i')];
 const interTick=()=>{const r=inter.getBoundingClientRect(),p=Math.max(0,Math.min(.999,-r.top/(r.height-innerHeight)));const k=Math.floor(p*wds.length);
  wds.forEach((w,i)=>{w.classList.toggle('on',i===k&&r.top<innerHeight*.5&&r.bottom>innerHeight*.5);w.classList.toggle('out',i<k)});idots.forEach((d,i)=>d.classList.toggle('on',i===k))};
-addEventListener('scroll',interTick,{passive:true});interTick();
+onScroll();
+/* pause animations in sections nobody is looking at */
+const vis=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)),{rootMargin:'100px'});
+document.querySelectorAll('main section').forEach(x=>vis.observe(x));
+const stuPause=b=>{try{const w=$('stuF').contentWindow;w.__pause&&w.__pause(b)}catch(e){}};
+new IntersectionObserver(es=>es.forEach(e=>stuPause(!e.isIntersecting))).observe($('stu'));
 
 $('stuGo').onclick=()=>{$('stuF').src='studio.html';$('stu').classList.add('on')};
 /* reveals */
