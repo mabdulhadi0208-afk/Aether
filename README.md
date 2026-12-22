@@ -1,6 +1,6 @@
 # Aether
 
-Free interactive live wallpapers for Mac. Eight touch-reactive worlds, your own videos and photos, playlists, collections, a creator, per-display wallpapers and smart power saving.
+Free interactive live wallpapers for Mac. 30 touch-reactive worlds in 81 looks, an animated Lock Screen, your own videos and photos, playlists, collections, a creator, per-display wallpapers and smart power saving.
 
 **Download:** [Aether.dmg](https://github.com/mabdulhadi0208-afk/aether/releases/latest/download/Aether.dmg) (Apple silicon and Intel, macOS 13 or later)
 
