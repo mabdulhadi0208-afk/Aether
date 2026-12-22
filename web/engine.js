@@ -213,6 +213,8 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
       if (down && !P.down) { P.clicks.push([x, y]); pulse = 1; }
       P.down = !!down;
     };
+    /* An extra finger: a splash without moving the main pointer. */
+    this.tap = (x, y) => { P.clicks.push([x, y]); pulse = 1; if (!P.down) { P.x = P.px = x; P.y = P.py = y; P.last = time; } };
     /* A paused scene still draws its opening frames, so it is never a black screen. */
     let warm = 0;
     this.info = () => ({ id: curId, time: +time.toFixed(2), paused, w: canvas.width, h: canvas.height, gl: gl2 ? 2 : 1, frames: warm });

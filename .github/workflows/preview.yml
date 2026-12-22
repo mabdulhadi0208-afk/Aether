@@ -17,6 +17,20 @@ jobs:
           bash update.sh; sleep 12; screencapture -x shots/01-desktop.png
           echo "RESULT running=$(pgrep -x Aether)"
           pkill -9 -f com.apple.WebKit.WebContent; for i in 1 2 3 4 5 6; do screencapture -x shots/02-kill-$i.png; done; sleep 5; screencapture -x shots/03-recovered.png
+          echo "RESULT touch layer when no touchscreen: $(grep -c 'touchscreen layers: [1-9]' "$LOG")"
+          pkill -x Aether; sleep 1; AETHER_FORCE_TOUCH=1 nohup /Applications/Aether.app/Contents/MacOS/Aether >/dev/null 2>&1 & sleep 10
+          cat > /tmp/click.swift <<'S'
+          import CoreGraphics
+          import Foundation
+          func post(_ t: CGEventType, _ x: Double, _ y: Double) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(60000) }
+          func layer() -> Any { let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]; return l.filter { $0["kCGWindowOwnerName"] as? String == "Aether" }.map { $0["kCGWindowLayer"]! } }
+          print("RESULT aether layers", layer())
+          post(.mouseMoved, 700, 500); post(.leftMouseDown, 700, 500); post(.leftMouseUp, 700, 500)
+          sleep(4)
+          post(.leftMouseDown, 700, 500); post(.leftMouseUp, 700, 500)
+          S
+          swift /tmp/click.swift; sleep 2; echo "RESULT $(grep 'first touch' "$LOG" | tail -1)"; echo "RESULT $(grep 'touchscreen layers' "$LOG" | tail -1)"
+          pkill -x Aether; sleep 1; open /Applications/Aether.app; sleep 6
           cat > /tmp/lock.swift <<'S'
           import Foundation
           let h = dlopen("/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_NOW)
@@ -32,7 +46,7 @@ jobs:
           let d = CGSessionCopyCurrentDictionary() as? [String: Any]; print("RESULT locked flag", d?["CGSSessionScreenIsLocked"] ?? "no")
           S
           swift /tmp/wins.swift
-          OLD=$(pgrep -x Aether); echo 1.2.1 > VERSION; for i in $(seq 1 16); do sleep 5; [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Aether.app/Contents/Info.plist)" = 1.2.1 ] && break; done; sleep 4
+          OLD=$(pgrep -x Aether); echo 9.9.9 > VERSION; for i in $(seq 1 16); do sleep 5; [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Aether.app/Contents/Info.plist)" = 9.9.9 ] && break; done; sleep 4
           echo "RESULT self-update old=$OLD new=$(pgrep -x Aether)"
           sed 's/^/LOG /' "$LOG" | tail -25
           ls ~/Library/Logs/DiagnosticReports | grep -i aether && cat ~/Library/Logs/DiagnosticReports/Aether* | head -60 || echo "RESULT no crash reports"

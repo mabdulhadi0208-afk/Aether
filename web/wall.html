@@ -19,7 +19,7 @@ let eng;const cv=document.getElementById('c');
 if(q.get('still')==='1'){document.documentElement.classList.add('still');const show=()=>{eng&&eng.info().frames>4?cv.style.opacity=1:requestAnimationFrame(show)};requestAnimationFrame(show)}
 try{eng=new Aether(document.getElementById('c'),{id:q.get('w')||'fluid',imgBase:'img/',maxDpr:+(q.get('dpr')||1.5),preserve:q.get('preserve')==='1',onlost:()=>{cv.style.opacity=0},onrestored:()=>location.reload()})}catch(e){
  document.getElementById('c').style.display='none';document.getElementById('fb').style.display='block';
- const no=()=>{};['__ptr','__set','__params','__image','__apply','__fps'].forEach(k=>window[k]=no);
+ const no=()=>{};['__ptr','__tap','__set','__params','__image','__apply','__fps'].forEach(k=>window[k]=no);
  window.__pause=b=>document.getElementById('fb').style.animationPlayState=b?'paused':'running';
  window.__info=()=>({fallback:true,error:String(e)});window.__ready=true;return}
 eng.setParams({hue:+(q.get('hue')||0),speed:+(q.get('speed')||1),inten:+(q.get('inten')||1)});
@@ -29,6 +29,7 @@ cv.addEventListener('pointerdown',e=>{down=true;const[x,y]=pt(e);eng.pointer(x,y
 addEventListener('pointerup',()=>{down=false;eng.pointer(-1)});
 cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);eng.pointer(x,y,down)});
 window.__ptr=(x,y,d)=>eng.pointer(x,y,!!d);
+window.__tap=(x,y)=>eng.tap(x,y);
 window.__set=id=>eng.set(id);
 window.__params=p=>eng.setParams(p);
 window.__pause=b=>eng.pause(!!b);

@@ -19,6 +19,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     var lockWalls: [WallWindow] = []
     lazy var lockLayer = LockLayer()
     var isLocked = false
+    var touchLayers: [TouchLayer] = []
+    var fingerDown = false, lastFinger = Date.distantPast, asideUntil = Date.distantPast, sawFinger = false
     var stills: [String: NSImage] = [:], stillURL: [String: URL] = [:]
     var screenWork: DispatchWorkItem?
     var awake: NSObjectProtocol?
@@ -154,6 +156,61 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         if fresh { gone.forEach { $0.orderFrontRegardless() } }
         sendDisplays()
+        buildTouch()
+    }
+
+    // MARK: Touchscreen
+    func hasTouch(_ s: NSScreen) -> Bool {
+        if env["AETHER_FORCE_TOUCH"] != nil || Prefs.settings["touch"] as? String == "on" { return true }
+        guard s.responds(to: NSSelectorFromString("touchCapabilities")), let n = s.value(forKey: "touchCapabilities") as? NSNumber else { return false }
+        return n.intValue != 0
+    }
+    var touchOn: Bool { !touchLayers.isEmpty }
+    func buildTouch() {
+        let off = Prefs.settings["touch"] as? String == "off" || !Prefs.setting("react")
+        let want = off ? [] : NSScreen.screens.filter(hasTouch)
+        let same = want.count == touchLayers.count && want.allSatisfy { s in touchLayers.contains { $0.key == App.key(for: s) && $0.frame == s.frame } }
+        if same { return }
+        touchLayers.forEach { $0.orderOut(nil); $0.close() }
+        touchLayers = want.map { s in TouchLayer(screen: s, key: App.key(for: s)) { [weak self] l, p in self?.finger(l, p) } }
+        log("touchscreen layers: \(touchLayers.count) of \(NSScreen.screens.count) displays")
+        refreshMenu()
+    }
+    func finger(_ l: TouchLayer, _ p: TouchPhase) {
+        guard !isPaused, let w = walls.first(where: { $0.key == l.key }) else { return }
+        if !sawFinger { sawFinger = true; log("first touch received: \(p)") }
+        let now = Date()
+        switch p {
+        case .move(let u, let down):
+            fingerDown = true; lastFinger = now
+            js(w.web, String(format: "__ptr(%.4f,%.4f,%d)", u.x, u.y, down ? 1 : 0))
+        case .tap(let u):
+            lastFinger = now
+            js(w.web, String(format: "__tap(%.4f,%.4f)", u.x, u.y))
+        case .end:
+            fingerDown = false; lastFinger = now
+            js(w.web, "__ptr(-1,-1,0)")
+        case .hold:
+            asideUntil = now.addingTimeInterval(5)
+        case .click(let u):
+            js(w.web, String(format: "__tap(%.4f,%.4f)", u.x, u.y))
+            // A click right where the cursor rests came from the mouse, so give the icons the next one.
+            let m = NSEvent.mouseLocation, f = l.frame
+            if hypot(m.x - lastMouse.x, m.y - lastMouse.y) < 2, hypot(f.minX + u.x * f.width - m.x, f.minY + u.y * f.height - m.y) < 3 { asideUntil = now.addingTimeInterval(4) }
+            else { lastFinger = now }
+        }
+    }
+    /// Lets the mouse and trackpad through to the desktop icons while they are being used.
+    func stepAside(mouseMoved: Bool) {
+        guard touchOn else { return }
+        let now = Date()
+        if mouseMoved && !fingerDown && now.timeIntervalSince(lastFinger) > 0.4 { asideUntil = max(asideUntil, now.addingTimeInterval(2)) }
+        let aside = isLocked || (!fingerDown && now < asideUntil)
+        for l in touchLayers where l.ignoresMouseEvents != aside { l.ignoresMouseEvents = aside }
+    }
+    @objc func toggleTouch() {
+        var s = Prefs.settings; s["touch"] = touchOn ? "off" : "on"; Prefs.settings = s
+        buildTouch(); refreshMenu()
     }
     @objc func screensChanged() {
         screenWork?.cancel()
@@ -243,6 +300,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let p = NSEvent.mouseLocation
         let down = (NSEvent.pressedMouseButtons & 1) != 0
         tickCount += 1
+        stepAside(mouseMoved: p != lastMouse || down)
+        if fingerDown { lastMouse = p; lastDown = down; return }
         if !isLocked && tickCount % 6 == 0 { overDesktop = desktopVisible(at: p) }
         if p == lastMouse && down == lastDown { return }
         lastMouse = p; lastDown = down
@@ -412,6 +471,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             m.addItem(item("Stop Playlist", #selector(stopPlaylist)))
         }
         m.addItem(item("Import Video or Photo…", #selector(importFromMenu)))
+        m.addItem(item("Touch the Wallpaper With Your Finger", #selector(toggleTouch), on: touchOn))
         m.addItem(item(userPaused ? "Resume" : "Pause", #selector(togglePause), "p"))
         m.addItem(.separator())
         if updater.source != nil { m.addItem(updater.busy ? item("Updating…", nil) : item(updater.available.map { "Update to \($0)" } ?? "Rebuild and Update", #selector(checkUpdates))) }
@@ -536,7 +596,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         case "settings":
             guard let s = b["settings"] as? [String: Any] else { return }
             let oldQ = Prefs.num("quality", 1.25)
-            Prefs.settings = s
+            var keep = s; keep["touch"] = Prefs.settings["touch"]; Prefs.settings = keep
+            buildTouch()
             if let login = s["login"] as? Bool {
                 if login && SMAppService.mainApp.status != .enabled { try? SMAppService.mainApp.register() }
                 if !login && SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
