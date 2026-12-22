@@ -28,6 +28,7 @@ window.__pause=b=>eng.pause(!!b);
 window.__image=src=>eng.setImage(src);
 window.__apply=p=>{try{if(typeof p==='string')p=JSON.parse(p);if(p.media&&p.media.src)eng.setMedia(p.media.src,p.media.kind);else if(eng.media())eng.setMedia(null);eng.set(p.world||'fluid');eng.setParams(p.params||{});}catch(e){}};
 window.__fps=f=>eng.setParams({fps:f>=120?0:f});
+window.__info=()=>eng.info();
 window.__ready=true;
 })();
 </script>

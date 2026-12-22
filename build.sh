@@ -15,10 +15,13 @@ if [ ! -d vendor/Sparkle/Sparkle.framework ]; then
 fi
 echo "Building Aether $VERSION ($BUILD)..."
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
-swiftc -O -swift-version 5 -target arm64-apple-macos13.0 \
-  -F vendor/Sparkle -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-  -framework Cocoa -framework WebKit -framework ServiceManagement -framework IOKit \
-  Sources/main.swift -o "$APP/Contents/MacOS/Aether"
+for A in arm64 x86_64; do
+  swiftc -O -swift-version 5 -target $A-apple-macos13.0 \
+    -F vendor/Sparkle -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+    -framework Cocoa -framework WebKit -framework ServiceManagement -framework IOKit \
+    Sources/main.swift -o "build/Aether-$A"
+done
+lipo -create build/Aether-arm64 build/Aether-x86_64 -output "$APP/Contents/MacOS/Aether"
 ditto vendor/Sparkle/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 cp Info.plist "$APP/Contents/Info.plist"
 PB=/usr/libexec/PlistBuddy

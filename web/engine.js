@@ -184,7 +184,7 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     this.set = function (id) {
       if (!factories[id]) id = 'mesh';
       if (cur && cur.destroy) cur.destroy();
-      curId = id; auto = 1; slow = 0; resize();
+      curId = id; auto = 1; slow = 0; self.rewarm && self.rewarm(); resize();
       try { cur = factories[id](ctx); if (cur === null) { curId = 'mesh'; cur = factories.mesh(ctx); } }
       catch (e) { console.error(e); curId = 'mesh'; cur = factories.mesh(ctx); }
       return curId;
@@ -201,20 +201,24 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
       if (down && !P.down) { P.clicks.push([x, y]); pulse = 1; }
       P.down = !!down;
     };
+    /* A paused scene still draws its opening frames, so it is never a black screen. */
+    let warm = 0;
+    this.info = () => ({ id: curId, time: +time.toFixed(2), paused, w: canvas.width, h: canvas.height, gl: gl2 ? 2 : 1, frames: warm });
     this.pause = b => { paused = b; medias.forEach(m => m.pause(b)); };
     this.hasHF = !!HF;
+    this.rewarm = () => { warm = 0; };
 
     let lastT = performance.now(), raf = 0;
     function frame(now) {
       raf = requestAnimationFrame(frame);
-      if (paused) { lastT = now; return; }
+      if (paused && warm > 90) { lastT = now; return; }
       if (params.fps > 0 && now - lastT < 1000 / params.fps - 3) return;
       const raw = now - lastT;
       let dt = Math.min(raw / 1000, 1 / 20); lastT = now;
       /* Drop resolution a step when a scene cannot hold a smooth frame rate. */
       if (!params.fps && raw < 250) { slow += raw > 24 ? 1 : -.5; if (slow < 0) slow = 0; if (slow > 40 && auto > .5) { auto = Math.max(.5, auto - .2); slow = 0; tick = 0; } }
       if (tick++ % 20 === 0) resize();
-      time += dt;
+      time += dt; warm++;
       const idle = time - P.last > 2.2;
       P.active += ((idle ? 0 : 1) - P.active) * Math.min(1, dt * 2.5);
       if (idle) { const t = time * .11; P.tx = .5 + Math.sin(t * 1.3) * .32; P.ty = .5 + Math.sin(t * 1.7 + 1.2) * .28; }

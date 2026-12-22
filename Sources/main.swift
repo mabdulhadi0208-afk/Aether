@@ -11,6 +11,18 @@ let kWalls: [(id: String, name: String)] = [
     ("chrome", "Liquid Metal"), ("aurora", "Aurora"), ("mesh", "Bloom"), ("warp", "Warp")
 ]
 
+// MARK: - Log (~/Library/Application Support/Aether/log.txt)
+let env = ProcessInfo.processInfo.environment
+func log(_ s: String) {
+    let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Aether")
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let f = dir.appendingPathComponent("log.txt")
+    let line = "\(ISO8601DateFormatter().string(from: Date())) \(s)\n"
+    if let size = (try? FileManager.default.attributesOfItem(atPath: f.path))?[.size] as? NSNumber, size.intValue > 200_000 { try? FileManager.default.removeItem(at: f) }
+    if let h = try? FileHandle(forWritingTo: f) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); try? h.close() }
+    else { try? line.write(to: f, atomically: true, encoding: .utf8) }
+}
+
 // MARK: - JSON helpers
 func jsonString(_ o: Any) -> String {
     guard JSONSerialization.isValidJSONObject(o), let d = try? JSONSerialization.data(withJSONObject: o), let s = String(data: d, encoding: .utf8) else { return "null" }
@@ -48,7 +60,7 @@ enum Prefs {
     }
     static var settings: [String: Any] {
         get {
-            var s: [String: Any] = ["fps": 60, "quality": 1.25, "pauseFull": true, "pauseBat": true, "lowPower": true, "react": true, "match": true, "login": true]
+            var s: [String: Any] = ["fps": 60, "quality": 1.25, "pauseFull": true, "pauseBat": false, "lowPower": false, "react": true, "match": true, "login": true]
             if let o = jsonObject(d.string(forKey: "settings")) as? [String: Any] { s.merge(o) { _, n in n } }
             return s
         }
@@ -123,7 +135,10 @@ final class WallWindow: NSWindow {
         web = WKWebView(frame: NSRect(origin: .zero, size: screen.frame.size), configuration: config)
         super.init(contentRect: screen.frame, styleMask: [.borderless], backing: .buffered, defer: false)
         setFrame(screen.frame, display: true)
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)))
+        // One step under the desktop icons, so it is always above the system wallpaper.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(env["AETHER_OLD_LEVEL"] == nil ? .desktopIconWindow : .desktopWindow)) - (env["AETHER_OLD_LEVEL"] == nil ? 1 : 0))
+        canHide = false
+        animationBehavior = .none
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone]
         ignoresMouseEvents = true
         isOpaque = true
@@ -136,7 +151,7 @@ final class WallWindow: NSWindow {
         web.autoresizingMask = [.width, .height]
         root.addSubview(web)
         contentView = root
-        orderFront(nil)
+        orderFrontRegardless()
     }
     required init?(coder: NSCoder) { fatalError("not supported") }
 }
@@ -185,6 +200,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: updateUI)
             if let auto = Prefs.settings["autoUpdate"] as? Bool { updater?.updater.automaticallyDownloadsUpdates = auto }
         }
+        if !Prefs.bool("power2", false) {
+            // Earlier versions paused on battery by default, which left the desktop frozen.
+            Prefs.d.set(true, forKey: "power2")
+            var s = Prefs.settings; s["pauseBat"] = false; s["lowPower"] = false; Prefs.settings = s
+        }
+        log("start \(version) macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         wallConfig = makeConfig(studio: false)
         buildStatus()
         buildWalls()
@@ -266,7 +287,21 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         guard let w = walls.first(where: { $0.web === webView }) else { return }
         w.loaded = true
         push(w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak w] in
+            guard let w = w else { return }
+            w.web.evaluateJavaScript("JSON.stringify(window.__info?__info():{})") { r, e in
+                log("wall \(w.key) level=\(w.level.rawValue) visible=\(w.occlusionState.contains(.visible)) paused=\(self.isPaused) page=\(r ?? "none") err=\(e.map { "\($0)" } ?? "none")")
+            }
+        }
         scheduleSnapshot()
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { log("load failed: \(error)") }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { log("load failed: \(error)") }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        log("web process ended, reloading")
+        walls.first { $0.web === webView }?.loaded = false
+        webView.reload()
     }
 
     func js(_ w: WKWebView?, _ s: String) { w?.evaluateJavaScript("try{\(s)}catch(e){}", completionHandler: nil) }
@@ -318,13 +353,13 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     // MARK: Power
     @objc func goSleep() { sleeping = true; updatePause() }
     @objc func wake() {
-        sleeping = false; updatePause()
+        sleeping = false; walls.forEach { $0.orderFrontRegardless() }; updatePause()
         if let pl = activePlaylist(), (pl["every"] as? NSNumber)?.intValue == 0 { stepPlaylist() }
     }
     @objc func powerCheck() {
         let snap = IOPSCopyPowerSourcesInfo().takeRetainedValue()
         let src = IOPSGetProvidingPowerSourceType(snap).takeUnretainedValue() as String
-        let bat = src == "Battery Power"
+        let bat = src == "Battery Power" || env["AETHER_FAKE_BATTERY"] != nil
         if bat != onBattery { onBattery = bat; updatePause() }
     }
     @objc func powerStateChanged() {
@@ -415,7 +450,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         guard status != nil else { return }
         let m = NSMenu()
         let name = Prefs.preset["name"] as? String ?? "Aether"
-        let head = NSMenuItem(title: "Now: \(name)", action: nil, keyEquivalent: ""); head.isEnabled = false; m.addItem(head)
+        let why = userPaused ? " (paused)" : (Prefs.setting("pauseBat") && onBattery) ? " (paused on battery)" : (Prefs.setting("lowPower") && lowPower) ? " (paused in Low Power Mode)" : ""
+        let head = NSMenuItem(title: "Now: \(name)\(why)", action: nil, keyEquivalent: ""); head.isEnabled = false; m.addItem(head)
         m.addItem(item("Open Aether Studio…", #selector(openStudio), ","))
         m.addItem(.separator())
         let cw = Prefs.preset["world"] as? String
@@ -432,7 +468,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let v = NSMenuItem(title: "Aether \(version)", action: nil, keyEquivalent: ""); v.isEnabled = false; m.addItem(v)
         m.addItem(item("Quit Aether", #selector(quit), "q"))
         status.menu = m
-        js(studioWeb, "window.__now&&__now(\(jsonString(Prefs.preset)))")
+        js(studioWeb, "window.__now&&__now(\(jsonString(Prefs.preset)),\(jsonString(["why": why])))")
     }
     @objc func pickWall(_ s: NSMenuItem) {
         let w = kWalls[s.tag]
