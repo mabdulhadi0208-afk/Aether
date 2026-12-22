@@ -219,7 +219,7 @@ textarea.inp{height:80px;padding:10px;resize:vertical;font:12px/1.4 ui-monospace
 </div></div></div>
 <div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);padding:11px 18px;border-radius:999px;background:#1c1d26f2;border:1px solid #ffffff26;font-size:13px;font-weight:500;transition:transform .6s var(--spring);z-index:50;white-space:nowrap" role="status"></div>
 
-<script src="engine.js"></script>
+<script src="engine.js"></script><script src="scenes.js"></script><script src="catalog.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -233,13 +233,7 @@ let tt;const toast=s=>{const t=$('toast');t.textContent=s;t.style.transform='tra
 const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;
 
 /* ---------- catalog ---------- */
-const COL=[
-['night','Night Shift','Low light for late sessions.',[['Midnight Ink','fluid',.62,.7,1,'calm','blue'],['City Mist','fog',0,1,1,'calm','blue'],['Ember Glass','fog',.9,1,1.1,'dark','warm'],['Graphite','chrome',0,.6,.8,'dark','mono']]],
-['ocean','Open Water','Water, waves and slow currents.',[['Glacier Lake','ripple',0,1,1,'calm','green'],['Tide Pool','ripple',.45,1,1,'dreamy','pink'],['Deep Current','fluid',.5,.8,1,'calm','blue'],['Sea Glass','mesh',.45,.8,1,'dreamy','green']]],
-['neon','Voltage','Bright, fast and loud.',[['Hyperdrive','warp',.2,1.8,1.3,'energetic','purple'],['Neon Swarm','particles',.85,1.3,1.2,'energetic','pink'],['Acid Ink','fluid',.25,1.4,1.3,'energetic','green'],['Chrome Rush','chrome',.7,1.6,1.2,'energetic','purple']]],
-['soft','Soft Hours','Pastels for calm focus.',[['Peach Bloom','mesh',.05,.7,1,'dreamy','warm'],['Lilac Haze','mesh',.8,.6,1,'dreamy','purple'],['Rose Metal','chrome',.9,.8,1,'dreamy','pink'],['Cotton Ink','fluid',.9,.6,.9,'calm','pink']]],
-['space','Far Out','Stars, nebulae and the deep dark.',[['Starfield','warp',0,.8,1,'calm','blue'],['Nebula Swarm','particles',.7,1,1,'dreamy','purple'],['Violet Warp','warp',.55,1.1,1.1,'energetic','purple'],['Cosmic Ink','fluid',.75,.9,1.1,'dreamy','purple']]],
-['north','Polar','Northern lights and frozen quiet.',[['Aurora','aurora',0,1,1,'calm','green'],['Magenta Sky','aurora',.35,1,1.1,'dreamy','pink'],['Polar Night','aurora',.6,.7,.9,'dark','blue'],['Frost Field','mesh',.55,.5,.9,'calm','blue']]]];
+const COL=window.AetherCatalog;
 const BUILT=[];COL.forEach(([cid,cn,cd,items])=>items.forEach(([n,w,h,s,i,mood,color])=>BUILT.push({id:'b-'+n.toLowerCase().replace(/\W+/g,'-'),name:n,world:w,params:{hue:h,speed:s,inten:i},mood,color,col:cid,colName:cn})));
 COL.forEach(c=>{});
 Aether.LIST.forEach(w=>{if(!BUILT.find(b=>b.world===w.id&&b.params.hue===0))BUILT.push({id:'w-'+w.id,name:w.name,world:w.id,params:{hue:0,speed:1,inten:1},mood:'calm',color:'mono',col:null,colName:'Originals'})});

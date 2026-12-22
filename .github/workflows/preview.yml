@@ -1,4 +1,4 @@
-name: Test the on-Mac updater
+name: Test the wallpaper on a real Mac
 on:
   push:
     branches: [preview]
@@ -10,19 +10,34 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Update, change one file, update again, then let the app update itself
+      - name: Always on, Lock Screen and self-update
         run: |
-          V() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Aether.app/Contents/Info.plist; }
+          mkdir -p shots; LOG="$HOME/Library/Application Support/Aether/log.txt"
           defaults write com.dooli.aether firstRun -bool false
-          bash update.sh; sleep 5; echo "RESULT first install: $(V) running=$(pgrep -x Aether)"
-          echo "// touched" >> Sources/Aether/WallWindow.swift
-          bash update.sh; sleep 5; echo "RESULT one file changed: $(V) running=$(pgrep -x Aether)"
-          OLD=$(pgrep -x Aether); echo 1.1.1 > VERSION
-          for i in $(seq 1 24); do sleep 5; [ "$(V)" = 1.1.1 ] && break; done; sleep 4
-          echo "RESULT self-update: $(V) old=$OLD new=$(pgrep -x Aether)"
-          [ "$OLD" != "$(pgrep -x Aether)" ] && [ -n "$(pgrep -x Aether)" ] && echo "RESULT restarted ok" || echo "RESULT NOT RESTARTED"
-          OLD=$(pgrep -x Aether); echo "this is broken" >> Sources/Aether/Log.swift; echo 1.1.2 > VERSION; sleep 60
-          echo "RESULT broken update: $(V) old=$OLD now=$(pgrep -x Aether)"
-          git checkout -q . ; bash build.sh; ls -la build/Aether.dmg; codesign --verify --deep build/Aether.app && echo "RESULT dmg ok"; lipo -archs build/Aether.app/Contents/MacOS/Aether
-          tail -30 "$HOME/Library/Application Support/Aether/log.txt"
-          ls ~/Library/Logs/DiagnosticReports | grep -i aether || echo "RESULT no crash reports"
+          bash update.sh; sleep 12; screencapture -x shots/01-desktop.png
+          echo "RESULT running=$(pgrep -x Aether)"
+          pkill -9 -f com.apple.WebKit.WebContent; for i in 1 2 3 4 5 6; do screencapture -x shots/02-kill-$i.png; done; sleep 5; screencapture -x shots/03-recovered.png
+          cat > /tmp/lock.swift <<'S'
+          import Foundation
+          let h = dlopen("/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_NOW)
+          let f = unsafeBitCast(dlsym(h, "SACLockScreenImmediate"), to: (@convention(c) () -> Int32).self)
+          print("RESULT lock call", f())
+          S
+          swift /tmp/lock.swift; sleep 6; screencapture -x shots/04-locked.png; sleep 3; screencapture -x shots/05-locked-later.png
+          cat > /tmp/wins.swift <<'S'
+          import CoreGraphics
+          import Foundation
+          let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+          for w in l.prefix(14) { print("RESULT win", w["kCGWindowOwnerName"] ?? "", w["kCGWindowLayer"] ?? "", (w["kCGWindowBounds"] as? [String: Any])?["Width"] ?? "") }
+          let d = CGSessionCopyCurrentDictionary() as? [String: Any]; print("RESULT locked flag", d?["CGSSessionScreenIsLocked"] ?? "no")
+          S
+          swift /tmp/wins.swift
+          OLD=$(pgrep -x Aether); echo 1.2.1 > VERSION; for i in $(seq 1 16); do sleep 5; [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/Aether.app/Contents/Info.plist)" = 1.2.1 ] && break; done; sleep 4
+          echo "RESULT self-update old=$OLD new=$(pgrep -x Aether)"
+          sed 's/^/LOG /' "$LOG" | tail -25
+          ls ~/Library/Logs/DiagnosticReports | grep -i aether && cat ~/Library/Logs/DiagnosticReports/Aether* | head -60 || echo "RESULT no crash reports"
+      - name: Save the screenshots
+        if: always()
+        run: |
+          for f in shots/*.png; do sips -Z 1100 -s format jpeg "$f" --out "${f%.png}.jpg" >/dev/null; rm "$f"; done
+          git checkout -q --orphan shots-lock && git rm -rq --cached . && git add -f shots && git -c user.name=ci -c user.email=ci@localhost commit -qm shots && git push -qf origin shots-lock

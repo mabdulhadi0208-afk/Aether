@@ -63,6 +63,7 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
  gl_FragColor=vec4(col,1.);}`
   };
 
+  Engine.SHADERS = SHADERS;
   /* ---------------- engine ---------------- */
   function Engine(canvas, opts) {
     opts = opts || {};
@@ -71,6 +72,10 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     if (!gl) gl = canvas.getContext('webgl', attrs) || canvas.getContext('experimental-webgl', attrs);
     if (!gl) throw new Error('WebGL unavailable');
     const self = this;
+    /* Wide P3 color, so vivid scenes use everything an XDR or OLED panel can show. */
+    try { if ('drawingBufferColorSpace' in gl && window.matchMedia && matchMedia('(color-gamut: p3)').matches) gl.drawingBufferColorSpace = 'display-p3'; } catch (e) {}
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (opts.onlost) opts.onlost(); });
+    canvas.addEventListener('webglcontextrestored', () => { if (opts.onrestored) opts.onrestored(); });
     /* half-float render targets */
     let HF = null;
     if (gl2) { if (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) HF = { i: gl.RGBA16F, f: gl.RGBA, t: gl.HALF_FLOAT, lin: true }; }
@@ -174,7 +179,7 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     Object.assign(factories, Engine.extra);
 
     /* Soft scenes look identical at low resolution, so they render fewer pixels. */
-    const CAP = { mesh: .5, aurora: 1, chrome: 1, warp: 1.25 };
+    const CAP = Object.assign({ mesh: .5, aurora: 1, chrome: 1, warp: 1.25 }, Engine.CAP);
     let auto = 1, slow = 0, tick = 0;
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.5, CAP[curId] || 9) * (SHADERS[curId] ? auto : 1);

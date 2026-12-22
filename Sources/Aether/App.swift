@@ -4,14 +4,24 @@ import ServiceManagement
 import IOKit.ps
 import UniformTypeIdentifiers
 
-let kWalls: [(id: String, name: String)] = [
-    ("fluid", "Ink"), ("ripple", "Lake"), ("fog", "Fog Glass"), ("particles", "Swarm"),
-    ("chrome", "Liquid Metal"), ("aurora", "Aurora"), ("mesh", "Bloom"), ("warp", "Warp")
+let kWalls: [(group: String, id: String, name: String)] = [
+    ("True Black", "xdr", "XDR Ribbons"), ("True Black", "dots", "Dot Wave"), ("True Black", "hex", "Hive"), ("True Black", "code", "Signal"),
+    ("Touch", "fluid", "Ink"), ("Touch", "ripple", "Lake"), ("Touch", "fog", "Fog Glass"), ("Touch", "particles", "Swarm"), ("Touch", "chrome", "Liquid Metal"), ("Touch", "lava", "Lava Lamp"),
+    ("Outside", "ocean", "Golden Hour"), ("Outside", "dunes", "Dunes"), ("Outside", "clouds", "Cloudline"), ("Outside", "storm", "Thunderhead"), ("Outside", "snow", "First Snow"), ("Outside", "petals", "Blossom"), ("Outside", "fireflies", "Fireflies"), ("Outside", "reef", "Shallows"), ("Outside", "aurora", "Aurora"),
+    ("Space", "hole", "Event Horizon"), ("Space", "galaxy", "Spiral"), ("Space", "planet", "Ringworld"), ("Space", "warp", "Warp"),
+    ("Design", "mesh", "Bloom"), ("Design", "reeded", "Fluted Glass"), ("Design", "paper", "Paper Hills"), ("Design", "topo", "Contour"), ("Design", "kaleido", "Kaleidoscope"), ("Design", "synth", "Night Drive"), ("Design", "skyline", "Skyline")
 ]
 
 // MARK: - App
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSWindowDelegate {
     var walls: [WallWindow] = []
+    var retiring: [WallWindow] = []
+    var lockWalls: [WallWindow] = []
+    lazy var lockLayer = LockLayer()
+    var isLocked = false
+    var stills: [String: NSImage] = [:], stillURL: [String: URL] = [:]
+    var screenWork: DispatchWorkItem?
+    var awake: NSObjectProtocol?
     var status: NSStatusItem!
     var wallConfig: WKWebViewConfiguration!
     var studio: NSWindow?
@@ -57,6 +67,14 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         ws.addObserver(self, selector: #selector(wake), name: NSWorkspace.screensDidWakeNotification, object: nil)
         ws.addObserver(self, selector: #selector(goSleep), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         ws.addObserver(self, selector: #selector(wake), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        ws.addObserver(self, selector: #selector(spaceChanged), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        let dn = DistributedNotificationCenter.default()
+        dn.addObserver(self, selector: #selector(locked), name: NSNotification.Name("com.apple.screenIsLocked"), object: nil, suspensionBehavior: .deliverImmediately)
+        dn.addObserver(self, selector: #selector(unlocked), name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil, suspensionBehavior: .deliverImmediately)
+        // Stops macOS from putting a "background" app to sleep and freezing the wallpaper.
+        awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Live wallpaper")
+        let dog = Timer(timeInterval: 4, target: self, selector: #selector(watchdog), userInfo: nil, repeats: true)
+        RunLoop.main.add(dog, forMode: .common)
         let t = Timer(timeInterval: 1.0 / 60.0, target: self, selector: #selector(tick), userInfo: nil, repeats: true)
         RunLoop.main.add(t, forMode: .common)
         let p = Timer(timeInterval: 5, target: self, selector: #selector(powerCheck), userInfo: nil, repeats: true)
@@ -86,7 +104,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
 
     func wallURL() -> URL {
         let q = Prefs.num("quality", 1.25)
-        return URL(string: String(format: "aether://app/wall.html?w=fluid&dpr=%.2f&preserve=1", q))!
+        return URL(string: String(format: "aether://app/wall.html?w=fluid&dpr=%.2f&preserve=1&still=1", q))!
     }
 
     // MARK: Presets
@@ -106,28 +124,94 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     func push(_ w: WallWindow) {
         guard w.loaded else { return }
         let fps = Prefs.num("fps", 60)
-        js(w.web, "__apply(\(jsonString(resolved(preset(for: w)))));__fps(\(fps));__pause(\(isPaused || (Prefs.setting("pauseFull") && w.occluded)))")
+        js(w.web, "__apply(\(jsonString(resolved(preset(for: w)))));__fps(\(fps));__pause(\(shouldPause(w)))")
     }
     func applyAll() { walls.forEach { push($0) }; refreshMenu(); scheduleSnapshot() }
 
     // MARK: Walls
-    func buildWalls() {
-        walls.forEach { $0.orderOut(nil); $0.close() }
-        walls = NSScreen.screens.map { s in
+    func shouldPause(_ w: WallWindow) -> Bool {
+        isPaused || (!w.forLock && !Prefs.setting("alwaysOn") && Prefs.setting("pauseFull") && w.occluded)
+    }
+    /// Matches windows to the connected displays. Windows that still fit are kept as they are.
+    func buildWalls(fresh: Bool = false) {
+        var next: [WallWindow] = []
+        for s in NSScreen.screens {
+            if !fresh, let w = walls.first(where: { $0.key == App.key(for: s) }) { w.move(to: s); next.append(w); continue }
             let w = WallWindow(screen: s, config: wallConfig)
+            w.setStill(stills[w.key])
             w.web.navigationDelegate = self
             w.delegate = self
             w.web.load(URLRequest(url: wallURL()))
-            return w
+            next.append(w)
         }
+        let gone = walls.filter { w in !next.contains { $0 === w } }
+        walls = next
+        retiring += gone
+        // The old picture stays up until its replacement has had time to draw.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (fresh ? 2.5 : 0)) { [weak self] in
+            gone.forEach { $0.orderOut(nil); $0.close() }
+            self?.retiring.removeAll { w in gone.contains { $0 === w } }
+        }
+        if fresh { gone.forEach { $0.orderFrontRegardless() } }
         sendDisplays()
     }
-    @objc func screensChanged() { buildWalls() }
+    @objc func screensChanged() {
+        screenWork?.cancel()
+        let wk = DispatchWorkItem { [weak self] in self?.buildWalls() }
+        screenWork = wk
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: wk)
+    }
+
+    /// Restarts a page that stopped drawing. The still frame covers for it meanwhile.
+    @objc func watchdog() {
+        for w in walls + lockWalls where w.loaded && !shouldPause(w) && !sleeping {
+            w.web.evaluateJavaScript("window.__info?(__info().time??-1):-1") { [weak self, weak w] r, _ in
+                guard let self = self, let w = w, let t = (r as? NSNumber)?.doubleValue, t >= 0 else { return }
+                w.stuck = t == w.lastTime ? w.stuck + 1 : 0
+                w.lastTime = t
+                if w.stuck >= 2 && !w.occluded && Date().timeIntervalSince(w.lastReload) > 30 {
+                    log("wall \(w.key) stopped drawing, restarting it")
+                    w.stuck = 0; w.lastReload = Date(); w.loaded = false
+                    w.web.load(URLRequest(url: self.wallURL()))
+                }
+            }
+        }
+    }
+
+    // MARK: Lock Screen
+    @objc func locked() {
+        isLocked = true
+        guard Prefs.setting("lock"), !userPaused, lockWalls.isEmpty else { return }
+        guard let layer = lockLayer else { log("lock screen layer is not available on this macOS"); return }
+        lockWalls = NSScreen.screens.map { s in
+            let w = WallWindow(screen: s, config: wallConfig, forLock: true)
+            w.web.navigationDelegate = self
+            w.alphaValue = 0
+            w.root.layer?.mask = LockLayer.mask(size: s.frame.size)
+            w.web.load(URLRequest(url: wallURL()))
+            layer.put(w)
+            return w
+        }
+        log("lock screen: \(lockWalls.count) animated")
+    }
+    @objc func unlocked() {
+        isLocked = false
+        let old = lockWalls; lockWalls = []
+        old.forEach { $0.orderOut(nil); $0.close() }
+        walls.forEach { $0.orderFrontRegardless() }
+        updatePause()
+    }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        guard let w = walls.first(where: { $0.web === webView }) else { return }
+        guard let w = (walls + lockWalls).first(where: { $0.web === webView }) else { return }
         w.loaded = true
         push(w)
+        if w.forLock {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak w] in
+                NSAnimationContext.runAnimationGroup { $0.duration = 0.8; w?.animator().alphaValue = 1 }
+            }
+            return
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak w] in
             guard let w = w else { return }
             w.web.evaluateJavaScript("JSON.stringify(window.__info?__info():{})") { r, e in
@@ -141,8 +225,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { log("load failed: \(error)") }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         log("web process ended, reloading")
-        walls.first { $0.web === webView }?.loaded = false
-        webView.reload()
+        (walls + lockWalls).first { $0.web === webView }?.loaded = false
+        webView.load(URLRequest(url: wallURL()))
     }
 
     func js(_ w: WKWebView?, _ s: String) { w?.evaluateJavaScript("try{\(s)}catch(e){}", completionHandler: nil) }
@@ -150,7 +234,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     func windowDidChangeOcclusionState(_ n: Notification) {
         guard let w = n.object as? WallWindow else { return }
         w.occluded = !w.occlusionState.contains(.visible)
-        js(w.web, "__pause(\(isPaused || (Prefs.setting("pauseFull") && w.occluded)))")
+        js(w.web, "__pause(\(shouldPause(w)))")
     }
 
     // MARK: Pointer
@@ -159,12 +243,12 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         let p = NSEvent.mouseLocation
         let down = (NSEvent.pressedMouseButtons & 1) != 0
         tickCount += 1
-        if tickCount % 6 == 0 { overDesktop = desktopVisible(at: p) }
+        if !isLocked && tickCount % 6 == 0 { overDesktop = desktopVisible(at: p) }
         if p == lastMouse && down == lastDown { return }
         lastMouse = p; lastDown = down
-        for w in walls {
+        for w in isLocked ? lockWalls : walls {
             let f = w.display.frame
-            if overDesktop && f.contains(p) {
+            if (overDesktop || isLocked) && f.contains(p) {
                 let x = (p.x - f.minX) / f.width, y = (p.y - f.minY) / f.height
                 js(w.web, String(format: "__ptr(%.4f,%.4f,%d)", x, y, down ? 1 : 0))
                 w.hasPointer = true
@@ -207,8 +291,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         DispatchQueue.main.async { self.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled; self.updatePause() }
     }
     func updatePause() {
-        isPaused = userPaused || sleeping || (Prefs.setting("pauseBat") && onBattery) || (Prefs.setting("lowPower") && lowPower)
-        for w in walls { js(w.web, "__pause(\(isPaused || (Prefs.setting("pauseFull") && w.occluded)))") }
+        isPaused = userPaused || sleeping || (!Prefs.setting("alwaysOn") && ((Prefs.setting("pauseBat") && onBattery) || (Prefs.setting("lowPower") && lowPower)))
+        for w in walls + lockWalls { js(w.web, "__pause(\(shouldPause(w)))") }
         refreshMenu()
     }
 
@@ -220,20 +304,36 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: wk)
     }
     func snapshot() {
-        guard Prefs.setting("match") else { return }
-        let dir = supportDir
-        if let old = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
-            old.filter { $0.lastPathComponent.hasPrefix("frame-") }.forEach { try? FileManager.default.removeItem(at: $0) }
-        }
-        let stamp = Int(Date().timeIntervalSince1970)
+        let dir = supportDir, stamp = Int(Date().timeIntervalSince1970)
         for (i, w) in walls.enumerated() {
             w.web.takeSnapshot(with: nil) { img, _ in
-                guard let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-                      let png = rep.representation(using: .png, properties: [:]) else { return }
+                guard let img = img, let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return }
+                self.stills[w.key] = img
+                w.setStill(img)
+                guard Prefs.setting("match"), let png = rep.representation(using: .png, properties: [:]) else { return }
                 let url = dir.appendingPathComponent("frame-\(i)-\(stamp).png")
-                do { try png.write(to: url); try NSWorkspace.shared.setDesktopImageURL(url, for: w.display, options: [:]) } catch {}
+                do {
+                    try png.write(to: url)
+                    self.stillURL[w.key] = url
+                    try NSWorkspace.shared.setDesktopImageURL(url, for: w.display, options: [:])
+                    self.cleanStills()
+                } catch { log("could not save the still frame: \(error)") }
             }
         }
+    }
+    /// macOS sets the picture per Space, so other Spaces catch up the first time they are shown.
+    @objc func spaceChanged() {
+        guard Prefs.setting("match") else { return }
+        for w in walls {
+            guard let u = stillURL[w.key], NSWorkspace.shared.desktopImageURL(for: w.display) != u else { continue }
+            try? NSWorkspace.shared.setDesktopImageURL(u, for: w.display, options: [:])
+        }
+    }
+    /// Another Space can still be showing an older frame. Deleting it turns that desktop gray, so keep plenty.
+    func cleanStills() {
+        guard let all = try? FileManager.default.contentsOfDirectory(at: supportDir, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        let date = { (u: URL) in (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast }
+        all.filter { $0.lastPathComponent.hasPrefix("frame-") }.sorted { date($0) > date($1) }.dropFirst(40).forEach { try? FileManager.default.removeItem(at: $0) }
     }
 
     // MARK: Playlists
@@ -291,12 +391,21 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         guard status != nil else { return }
         let m = NSMenu()
         let name = Prefs.preset["name"] as? String ?? "Aether"
-        let why = userPaused ? " (paused)" : (Prefs.setting("pauseBat") && onBattery) ? " (paused on battery)" : (Prefs.setting("lowPower") && lowPower) ? " (paused in Low Power Mode)" : ""
+        let why = userPaused ? " (paused)" : (isPaused && Prefs.setting("pauseBat") && onBattery) ? " (paused on battery)" : (isPaused && Prefs.setting("lowPower") && lowPower) ? " (paused in Low Power Mode)" : ""
         let head = NSMenuItem(title: "Now: \(name)\(why)", action: nil, keyEquivalent: ""); head.isEnabled = false; m.addItem(head)
         m.addItem(item("Open Aether Studio…", #selector(openStudio), ","))
         m.addItem(.separator())
         let cw = Prefs.preset["world"] as? String
-        for (i, w) in kWalls.enumerated() { m.addItem(item(w.name, #selector(pickWall(_:)), on: cw == w.id && Prefs.preset["media"] == nil, tag: i)) }
+        var groups: [String: NSMenu] = [:]
+        for (i, w) in kWalls.enumerated() {
+            if groups[w.group] == nil {
+                let sub = NSMenu(); groups[w.group] = sub
+                let head = NSMenuItem(title: w.group, action: nil, keyEquivalent: ""); head.submenu = sub; m.addItem(head)
+            }
+            let on = cw == w.id && Prefs.preset["media"] == nil
+            groups[w.group]!.addItem(item(w.name, #selector(pickWall(_:)), on: on, tag: i))
+            if on { m.items.first { $0.submenu === groups[w.group] }?.state = .on }
+        }
         m.addItem(.separator())
         if let pl = activePlaylist() {
             m.addItem(item("Next in \(pl["name"] as? String ?? "Playlist")", #selector(stepPlaylist), "n"))
@@ -431,7 +540,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
                 if !login && SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
             }
             if !Prefs.setting("react") { walls.forEach { js($0.web, "__ptr(-1,-1,0)") } }
-            if Prefs.num("quality", 1.25) != oldQ { buildWalls() } else { updatePause(); applyAll() }
+            if Prefs.num("quality", 1.25) != oldQ { buildWalls(fresh: true) } else { updatePause(); applyAll() }
         default: break
         }
     }

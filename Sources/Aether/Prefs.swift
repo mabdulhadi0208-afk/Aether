@@ -19,7 +19,7 @@ enum Prefs {
     static let d = UserDefaults.standard
     static func bool(_ k: String, _ def: Bool) -> Bool { d.object(forKey: k) as? Bool ?? def }
     static var preset: [String: Any] {
-        get { jsonObject(d.string(forKey: "preset")) as? [String: Any] ?? ["id": "w-fluid", "name": "Ink", "world": "fluid", "params": [String: Any]()] }
+        get { jsonObject(d.string(forKey: "preset")) as? [String: Any] ?? ["id": "b-xdr-ribbons", "name": "XDR Ribbons", "world": "xdr", "params": [String: Any]()] }
         set { d.set(jsonString(newValue), forKey: "preset") }
     }
     static var perDisplay: [String: [String: Any]] {
@@ -41,7 +41,7 @@ enum Prefs {
     }
     static var settings: [String: Any] {
         get {
-            var s: [String: Any] = ["fps": 60, "quality": 1.25, "pauseFull": true, "pauseBat": false, "lowPower": false, "react": true, "match": true, "login": true]
+            var s: [String: Any] = ["fps": 60, "quality": 1.25, "pauseFull": true, "pauseBat": false, "lowPower": false, "alwaysOn": true, "lock": true, "react": true, "match": true, "login": true]
             if let o = jsonObject(d.string(forKey: "settings")) as? [String: Any] { s.merge(o) { _, n in n } }
             return s
         }
