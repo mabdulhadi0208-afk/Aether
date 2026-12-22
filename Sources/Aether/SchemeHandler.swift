@@ -31,7 +31,8 @@ final class SchemeHandler: NSObject, WKURLSchemeHandler {
                 if parts.count > 1, let e = Int64(parts[1]) { end = e }
                 partial = true
             }
-            end = min(end, size - 1, start + 8 * 1024 * 1024 - 1)
+            // Videos ask for ranges and get them in pieces. A picture is asked for once and needs all of it.
+            end = min(end, size - 1, partial ? start + 8 * 1024 * 1024 - 1 : size - 1)
             guard start <= end else { fail(); return }
             try? fh.seek(toOffset: UInt64(start))
             let data = fh.readData(ofLength: Int(end - start + 1))

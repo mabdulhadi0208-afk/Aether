@@ -436,12 +436,14 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     @objc func importFromMenu() { importMedia(select: false) }
 
     // MARK: Media library
-    func importMedia(select: Bool) {
+    func importMedia(select: Bool, system: Bool = false) {
         NSApp.activate(ignoringOtherApps: true)
         let p = NSOpenPanel()
         p.allowedContentTypes = [.movie, .video, .mpeg4Movie, .quickTimeMovie, .image]
         p.allowsMultipleSelection = !select
-        p.message = "Choose videos or photos to use as wallpapers"
+        p.message = system ? "Choose a picture to bring to life" : "Choose videos or photos to use as wallpapers"
+        // Opens on the wallpapers that came with this Mac. Any other folder works too.
+        if system { p.directoryURL = URL(fileURLWithPath: "/System/Library/Desktop Pictures") }
         guard p.runModal() == .OK else { return }
         var list = Prefs.medias
         for u in p.urls {
@@ -454,7 +456,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         Prefs.medias = list
         if studio == nil, let first = list.last, !select {
-            Prefs.preset = ["id": first["id"]!, "name": first["name"]!, "world": "media", "params": [String: Any](), "media": ["kind": first["kind"]!, "mid": first["id"]!]]
+            Prefs.preset = ["id": first["id"]!, "name": first["name"]!, "world": first["kind"] == "video" ? "media" : "alive", "params": [String: Any](), "media": ["kind": first["kind"]!, "mid": first["id"]!]]
             applyAll()
         }
     }
@@ -518,7 +520,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
             if target == "all" { Prefs.preset = p; if Prefs.mode == "each" { var pd = Prefs.perDisplay; walls.forEach { pd[$0.key] = p }; Prefs.perDisplay = pd } }
             else { var pd = Prefs.perDisplay; pd[target] = p; Prefs.perDisplay = pd; Prefs.mode = "each" }
             applyAll(); sendDisplays()
-        case "import": importMedia(select: b["select"] as? Bool ?? false)
+        case "import": importMedia(select: b["select"] as? Bool ?? false, system: b["system"] as? Bool ?? false)
         case "checkUpdates": checkUpdates()
         case "saveMine":
             if let p = b["preset"] as? [String: Any] { var m = Prefs.mine; m.insert(p, at: 0); Prefs.mine = m }

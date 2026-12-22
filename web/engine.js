@@ -73,7 +73,7 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     if (!gl) throw new Error('WebGL unavailable');
     const self = this;
     /* Wide P3 color, so vivid scenes use everything an XDR or OLED panel can show. */
-    try { if ('drawingBufferColorSpace' in gl && window.matchMedia && matchMedia('(color-gamut: p3)').matches) gl.drawingBufferColorSpace = 'display-p3'; } catch (e) {}
+    try { if ('drawingBufferColorSpace' in gl && window.matchMedia && matchMedia('(color-gamut: p3)').matches) { gl.drawingBufferColorSpace = 'display-p3'; if ('unpackColorSpace' in gl) gl.unpackColorSpace = 'display-p3'; } } catch (e) {}
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (opts.onlost) opts.onlost(); });
     canvas.addEventListener('webglcontextrestored', () => { if (opts.onrestored) opts.onrestored(); });
     /* half-float render targets */
@@ -135,10 +135,17 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
       else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); }
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
+    /* Very large pictures are scaled to what the graphics chip takes, keeping wide color. */
+    function fit(im) {
+      const max = Math.min(5120, gl.getParameter(gl.MAX_TEXTURE_SIZE)), w = im.naturalWidth, h = im.naturalHeight, s = max / Math.max(w, h);
+      if (s >= 1) return im;
+      const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+      const x = c.getContext('2d', { colorSpace: gl.unpackColorSpace || 'srgb' }) || c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c;
+    }
     function loadImage(src, cb) {
       const im = new Image(); im.crossOrigin = 'anonymous';
       im.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, fit(im)); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR));
         [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
         cb(t, im.naturalWidth / im.naturalHeight); };
@@ -248,6 +255,7 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     { id: 'mesh', name: 'Bloom', tag: 'Soft color fields that drift to your touch', sw: ['#ff9a8b', '#8a7bff', '#5ce1e6'] },
     { id: 'warp', name: 'Warp', tag: 'Steer through the stars, hold to jump', sw: ['#000', '#9ab4ff', '#ff9ad5'] }
   ];
+  Engine.ALIVE = { id: 'alive', name: 'Alive', tag: 'Your picture, flowing and touchable', sw: ['#14122a', '#7b5cff', '#ff8fd0'] };
   Engine.MEDIA = { id: 'media', name: 'Clip', tag: 'Your video or photo, graded and touchable', sw: ['#1a1a22', '#ffd28a', '#9ab4ff'] };
   window.Aether = Engine;
 })();
@@ -384,6 +392,45 @@ void main(){vec2 p=(uv-.5)*vec2(AR(),1.);p-=(mouse.xy-.5)*.5*mouse.z;float t=tim
     const show = c.prog(c.HEAD + 'uniform sampler2D img;uniform float ia,has,bright,contr,sat,blur,grain,vig;vec2 cover(vec2 u){float ar=AR();vec2 s=ar>ia?vec2(1.,ia/ar):vec2(ar/ia,1.);return (u-.5)*s+.5;}vec3 smp(vec2 u){return has>.5?texture2D(img,u).rgb:mix(vec3(.05,.06,.1),vec3(.4,.3,.6),u.y);}void main(){vec2 m=(mouse.xy-.5);vec2 u=(cover(uv)-.5)*(1.-.02*mouse.z)+.5-m*vec2(.012,.008)*mouse.z;float d=length(uv-mouse.xy);u+=(uv-mouse.xy)*pulse*.06*exp(-d*d*20.);vec3 col=smp(u);if(blur>.001){vec3 b=col;for(int i=0;i<10;i++){float a=float(i)*.628;b+=smp(u+vec2(cos(a),sin(a))*blur*.012);}col=b/11.;}col=(col-.5)*contr+.5+bright;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,sat);col=hrot(col,hue*6.2831);col*=1.-dot(uv-.5,uv-.5)*vig*2.;col+=(h21(uv*res+fract(time)*91.)-.5)*grain*.12;gl_FragColor=vec4(clamp(col,0.,1.),1.);}');
     const med = c.getMedia('city.webp');
     return { destroy() { med.free(); }, frame() { med.update(); const u = c.uni(); const pr = c.params; Object.assign(u, { img: med.tex || undefined, ia: med.ia, has: med.tex ? 1 : 0, bright: pr.bright, contr: pr.contr, sat: pr.sat, blur: pr.blur, grain: pr.grain, vig: pr.vig }); if (!med.tex) delete u.img; c.use(show, u); c.draw(null); } };
+  };
+
+  /* Alive: a still picture that flows like silk, catches light and bends around the cursor */
+  E.alive = function (c) {
+    const upd = c.HF ? c.prog('precision highp float;varying vec2 uv;uniform sampler2D T;uniform vec4 seg;uniform vec2 f;uniform float ar,dt,on;void main(){vec2 v=texture2D(T,uv).xy;v=texture2D(T,uv-v*dt*.55).xy*exp(-dt*1.5);vec2 a=vec2(ar,1.),p=uv*a,s=seg.xy*a,b=seg.zw*a-s;float h=clamp(dot(p-s,b)/max(dot(b,b),1e-6),0.,1.);float d=length(p-s-b*h);v+=f*exp(-d*d*42.)*on;gl_FragColor=vec4(clamp(v,-1.,1.),0.,1.);}') : null;
+    const show = c.prog(c.HEAD + `uniform sampler2D img,T;uniform float ia,has,trail,bright,contr,sat,blur,grain,vig;
+vec2 cover(vec2 u){float ar=AR();vec2 s=ar>ia?vec2(1.,ia/ar):vec2(ar/ia,1.);return (u-.5)*s*.90+.5;}
+vec3 smp(vec2 u){vec3 c=has>.5?texture2D(img,u).rgb:mix(vec3(.05,.04,.12),vec3(.45,.3,.75),u.y);return c;}
+float H(vec2 p,float t){float a=sin(p.x*2.3+t*.55+sin(p.y*1.9-t*.32)*1.3),b=sin(p.y*3.1-t*.42+sin(p.x*1.6+t*.27)*1.5),d=sin((p.x+p.y)*4.3+t*.65);return a*.5+b*.36+d*.14;}
+void main(){vec2 as=vec2(AR(),1.),p=(uv-.5)*as,m=(mouse.xy-.5)*as,q=p-m;float t=time*speed,r=length(q)+1e-4;
+ vec2 v=trail>.5?texture2D(T,uv).xy:vec2(0.);float e=.02,h=H(p,t);vec2 g=vec2(H(p+vec2(e,0.),t)-h,H(p+vec2(0.,e),t)-h)/e;
+ float lift=exp(-r*r*8.)*mouse.z,rr=r-(1.-pulse)*1.15,ring=sin(rr*34.)*exp(-rr*rr*70.)*pulse;vec2 n=q/r;
+ vec2 o=g*.0085*inten-v*.085-n*lift*r*.22+n*ring*.028;o/=as;
+ vec2 u=cover(uv+o);float ca=.0016+.02*length(v)+abs(ring)*.006;vec2 k=(n*ca)/as;
+ vec3 col=vec3(smp(u+k).r,smp(u).g,smp(u-k).b);
+ if(blur>.001){vec3 b=col;for(int i=0;i<10;i++){float a=float(i)*.628;b+=smp(u+vec2(cos(a),sin(a))*blur*.012);}col=b/11.;}
+ vec2 G=g*.30*inten+v*2.2+n*(ring*2.4-lift*r*3.);float li=dot(normalize(vec3(-G,1.)),normalize(vec3(-.45,.65,.75)))-.68;
+ float lum=dot(col,vec3(.299,.587,.114));col*=1.+li*.95;col+=col*pow(max(li+.30,0.),4.)*1.4;col+=col*lift*.42+col*abs(ring)*.8;
+ col=(col-.5)*contr+.5+bright;lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,sat);col=hrot(col,hue*6.2831);col*=1.-dot(uv-.5,uv-.5)*vig*1.2;
+ col+=(h21(uv*res+fract(time)*91.)-.5)*grain*.06*smoothstep(0.,.08,lum);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`);
+    let T = null, ix = .5, iy = .5;
+    const alloc = () => { if (!upd) return; if (T) T.free(); const a = c.canvas.width / c.canvas.height; T = c.dfbo(Math.max(64, Math.round(180 * a)), 180, true, true); if (!T.ok) { T.free(); T = null; } };
+    alloc();
+    const med = c.getMedia('aurora.webp');
+    return {
+      resize: alloc, destroy() { if (T) T.free(); med.free(); },
+      frame(dt, t) {
+        med.update(); const P = c.P, pr = c.params;
+        if (T) {
+          let x0 = P.px, y0 = P.py, x1 = P.x, y1 = P.y, on = P.moved ? 1 : 0;
+          /* Left alone, an unseen hand brushes over it now and then. */
+          if (P.active < .3) { const s = t * .35; x1 = .5 + Math.sin(s * 1.3) * .36; y1 = .5 + Math.sin(s * 1.9 + 1) * .3; x0 = ix; y0 = iy; on = Math.abs(x1 - x0) + Math.abs(y1 - y0) < .1 ? .45 : 0; ix = x1; iy = y1; }
+          const lim = v => Math.max(-.35, Math.min(.35, v * 5));
+          c.use(upd, { T: T.read, seg: [x0, y0, x1, y1], f: [lim(x1 - x0), lim(y1 - y0)], ar: c.canvas.width / c.canvas.height, dt, on }); c.draw(T.write); T.swap();
+        }
+        const u = c.uni(); Object.assign(u, { ia: med.ia, has: med.tex ? 1 : 0, trail: T ? 1 : 0, bright: pr.bright, contr: pr.contr, sat: pr.sat, blur: pr.blur, grain: pr.grain, vig: pr.vig });
+        if (med.tex) u.img = med.tex; if (T) u.T = T.read; c.use(show, u); c.draw(null);
+      }
+    };
   };
 
   /* Swarm: CPU particles with glowing trails */

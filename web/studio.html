@@ -145,6 +145,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .tile .set{position:absolute;right:9px;bottom:9px;padding:6px 13px;border-radius:999px;background:#fff;color:#000;font-size:12px;font-weight:600;opacity:0;translate:0 8px;transition:opacity .3s,translate .5s var(--spring)}
 .tile:hover .set,.tile:focus-visible .set{opacity:1;translate:0 0}.tile:hover .lbl{padding-right:62px}
 #dcount{color:#fff}
+.own .fl{background:#0c0a18}.own i{position:absolute;inset:-60%;background:conic-gradient(from 0deg,#ff5f9e,#7b5cff,#36b3ff,#47e8b0,#ffb45c,#ff5f9e);filter:blur(34px) saturate(1.2);opacity:.85;animation:own 14s linear infinite}@keyframes own{to{transform:rotate(1turn)}}
+.own .ow{position:absolute;inset:3px;border-radius:calc(var(--rad) - 3px);background:#0b0a14d9;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:18px;text-align:left}.own .ow b{font-size:20px;letter-spacing:-.02em;font-weight:600;line-height:1.1}.own .ow small{color:#ffffffb8;font-size:12.5px;line-height:1.35}
 @media(max-width:1000px){.wall{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-width:620px){.wall{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:40px;gap:16px 14px}.tile{grid-column:span min(var(--w),4)}.tile .set{opacity:1;translate:0 0;padding:5px 11px}.tile .lbl{padding-right:58px}.tile.sm .set{display:none}.tile.sm .lbl{padding-right:11px}}
 @media(prefers-reduced-motion:reduce){.tile .fl{opacity:1;scale:1;translate:0 0}}
@@ -189,7 +191,7 @@ textarea.inp{height:80px;padding:10px;resize:vertical;font:12px/1.4 ui-monospace
 <section class="pane" id="p-creator"><div class="ph"><div><h1>Creator</h1><p>Turn any video or photo into a living, touchable wallpaper.</p></div></div>
 <div class="crt">
 <div class="box"><h3>1. Your media</h3><label class="drop" id="cDrop" tabindex="0"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b id="cMedia">Choose or drop a video or photo</b><span style="font-size:12px">MP4, MOV, JPG, PNG, WebP</span></label><input type="file" id="cFile" accept="video/*,image/*" hidden>
-<h3 style="margin-top:18px">2. Touch layer</h3><div class="seg" id="cLayer"><button data-l="media" class="on">Clean</button><button data-l="ripple">Water</button><button data-l="fog">Fog glass</button></div>
+<h3 style="margin-top:18px">2. Touch layer</h3><div class="seg" id="cLayer"><button data-l="alive" class="on">Alive</button><button data-l="media">Clean</button><button data-l="ripple">Water</button><button data-l="fog">Fog glass</button></div>
 <h3 style="margin-top:18px">3. Name it</h3><input class="inp" id="cName" placeholder="My wallpaper" maxlength="40"></div>
 <div class="box"><h3>Grade</h3><div id="cSl"></div>
 <div class="acts" style="margin-top:14px"><button class="b1" id="cSave">Save to Library</button><button class="b2" id="cReset">Reset</button></div></div>
@@ -250,7 +252,7 @@ const post=m=>{try{window.webkit.messageHandlers.aether.postMessage(JSON.parse(J
 const LS={get(k,d){try{const v=localStorage.getItem('aether:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('aether:'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;const toast=s=>{const t=$('toast');t.textContent=s;t.style.transform='translate(-50%,0)';t.style.visibility='visible';clearTimeout(tt);tt=setTimeout(()=>{t.style.transform='translate(-50%,160%)';t.style.visibility='hidden'},2400)};
-const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;
+const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;W.alive=Aether.ALIVE;
 
 /* ---------- catalog ---------- */
 const COL=window.AetherCatalog;
@@ -275,7 +277,7 @@ const bindPtr=()=>{const pt=e=>{const r=cv.getBoundingClientRect();return[(e.cli
 $('bFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():$('stg').requestFullscreen().catch(()=>{})}catch(e){}};
 
 /* ---------- thumbnails ---------- */
-const thumbOf=p=>p.media?p.media.thumb||null:p.id.startsWith('b-')?'img/c/'+p.id+'.webp':(W[p.world]&&p.world!=='media'?'img/t-'+p.world+'.webp':null);
+const thumbOf=p=>p.media?p.media.thumb||null:p.id.startsWith('b-')?'img/c/'+p.id+'.webp':(W[p.world]&&!/^(media|alive)$/.test(p.world)?'img/t-'+p.world+'.webp':null);
 const filt=p=>p.media||p.id.startsWith('b-')?'none':`hue-rotate(${Math.round((p.params.hue||0)*360)}deg)${p.params.inten>1.15?' saturate(1.3)':''}`;
 const refreshThumbs=()=>{document.querySelectorAll('[data-th]').forEach(el=>{const p=byId(el.dataset.th);if(!p)return;const u=thumbOf(p);if(u){el.style.backgroundImage=`url(${u})`;el.style.setProperty('--ld',0)}});const od=onDesk||cur;$('npT').style.backgroundImage=thumbOf(od)?`url(${thumbOf(od)})`:'';$('npT').style.filter=filt(od)};
 
@@ -289,7 +291,7 @@ const markCards=()=>document.querySelectorAll('.card').forEach(c=>c.classList.to
 /* ---------- discover ---------- */
 const F={mood:null,color:null,type:null};
 const MOODS=['calm','dreamy','energetic','dark'],COLORS=[['blue','#3fb8ff'],['green','#47e891'],['pink','#ff8fd0'],['purple','#a66bff'],['warm','#ffb36b'],['mono','#c9ccd6']],TYPES=[['touch','Touch'],['water','Water'],['space','Space'],['nature','Nature'],['city','Neon and city'],['abstract','Abstract']];
-const TYPEOF={fluid:['touch','abstract'],ripple:['water','touch'],fog:['water','touch','city'],particles:['touch','space','abstract'],chrome:['abstract','touch'],aurora:['nature','space'],mesh:['abstract'],warp:['space'],xdr:['abstract','touch'],ocean:['water','nature'],hole:['space'],galaxy:['space'],planet:['space'],synth:['city'],skyline:['city'],code:['city','abstract'],reef:['water','nature'],storm:['nature','water'],clouds:['nature'],dunes:['nature'],snow:['nature'],petals:['nature','touch'],fireflies:['nature','touch'],lava:['abstract','touch'],reeded:['abstract'],paper:['abstract','nature'],topo:['abstract','touch'],hex:['abstract','touch'],dots:['abstract','touch'],kaleido:['abstract'],media:['touch']};
+const TYPEOF={fluid:['touch','abstract'],ripple:['water','touch'],fog:['water','touch','city'],particles:['touch','space','abstract'],chrome:['abstract','touch'],aurora:['nature','space'],mesh:['abstract'],warp:['space'],xdr:['abstract','touch'],ocean:['water','nature'],hole:['space'],galaxy:['space'],planet:['space'],synth:['city'],skyline:['city'],code:['city','abstract'],reef:['water','nature'],storm:['nature','water'],clouds:['nature'],dunes:['nature'],snow:['nature'],petals:['nature','touch'],fireflies:['nature','touch'],lava:['abstract','touch'],reeded:['abstract'],paper:['abstract','nature'],topo:['abstract','touch'],hex:['abstract','touch'],dots:['abstract','touch'],kaleido:['abstract'],media:['touch'],alive:['touch']};
 $('filters').innerHTML=MOODS.map(m=>`<button class="fc" data-k="mood" data-v="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+COLORS.map(([c,h])=>`<button class="fc" data-k="color" data-v="${c}"><s style="--c:${h}"></s>${c[0].toUpperCase()+c.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+TYPES.map(([t,n])=>`<button class="fc" data-k="type" data-v="${t}">${n}</button>`).join('');
 $('filters').addEventListener('click',e=>{const b=e.target.closest('.fc');if(!b)return;F[b.dataset.k]=F[b.dataset.k]===b.dataset.v?null:b.dataset.v;$('filters').querySelectorAll('.fc').forEach(x=>x.classList.toggle('on',F[x.dataset.k]===x.dataset.v));renderDiscover()});
 $('q').addEventListener('input',renderDiscover);
@@ -298,12 +300,14 @@ const spread=l=>{const left=l.slice(),out=[],step=Math.max(1,Math.floor(l.length
 function renderDiscover(){const q=$('q').value.trim().toLowerCase();
  const list=spread([...mine,...BUILT].filter(p=>(!F.mood||p.mood===F.mood)&&(!F.color||p.color===F.color)&&(!F.type||(TYPEOF[p.world]||[]).includes(F.type))&&(!q||[p.name,p.mood,p.color,p.colName,(W[p.world]||{}).name,(W[p.world]||{}).tag].join(' ').toLowerCase().includes(q))));
  $('dcount').textContent=list.length+(list.length===1?' wallpaper':' wallpapers');
- $('dgrid').innerHTML=list.length?list.map((p,i)=>tile(p,i,list.length)).join(''):'<div class="empty" style="grid-column:1/-1;grid-row:span 5"><em>Nothing matches</em>Try another mood or color.</div>';refreshThumbs();markCards();watchTiles()}
+ $('dgrid').innerHTML=list.length?(q||list.length<all().length?'':OWN)+list.map((p,i)=>tile(p,i,list.length)).join(''):'<div class="empty" style="grid-column:1/-1;grid-row:span 5"><em>Nothing matches</em>Try another mood or color.</div>';refreshThumbs();markCards();watchTiles()}
 /* Every card gets its own size, tilt and offset. The numbers come from the name, so a card always looks the same. */
 const SIZE=[[3,4],[2,3],[2,2],[4,5],[2,3],[3,3],[2,2],[2,4],[3,4],[2,2],[5,5],[2,3],[2,3],[3,3],[2,2],[4,4]];
 const seed=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return k=>{h=Math.imul(h^(h>>>13),1274126177+k);return((h>>>0)%1000)/1000}};
 const tile=(p,i,n)=>{const r=seed(p.id),[w,h]=n<5?[4,5]:SIZE[i%SIZE.length],f=n<5?0:1;const st=`--w:${w};--h:${h};--x:${((r(1)-.5)*16*f).toFixed(1)}px;--y:${((r(2)-.5)*22*f).toFixed(1)}px;--r:${((r(3)-.5)*(w>3?2.4:6)*f).toFixed(2)}deg;--z:${(.35+r(4)*.9).toFixed(2)};--rad:${14+Math.round(r(5)*12)}px;--dl:${(i%14)*35}ms;--fd:${(6+r(6)*6).toFixed(1)}s`;
  return`<button class="card tile ${w<3?'sm':''}" data-id="${esc(p.id)}" style="${st}" aria-label="Preview ${esc(p.name)}"><span class="fl"><span class="im" data-th="${esc(p.id)}" style="--bg:${sw(p)};--f:${filt(p)}"></span><span class="lbl"><b>${esc(p.name)}</b><small>${esc((W[p.world]||{}).name||'')}</small></span><span class="set" data-set="${esc(p.id)}" role="button" aria-label="Set ${esc(p.name)} as wallpaper">Set</span><span class="hv ${favs.includes(p.id)?'on':''}" data-fav="${esc(p.id)}" role="button" aria-label="Favorite"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg></span></span></button>`};
+const OWN=`<button class="card tile own" style="--w:4;--h:3;--x:0px;--y:4px;--r:-1.2deg;--z:.7;--rad:24px;--dl:0ms" aria-label="Bring your own picture to life"><span class="fl"><i></i><span class="ow"><b>Bring your own to life</b><small>${APP?'Pick any picture on your Mac, wallpapers included. It moves and reacts to you.':'Pick any picture. It moves and reacts to you.'}</small></span></span></button>`;
+$('dgrid').addEventListener('click',e=>{if(e.target.closest('.own'))APP?post({cmd:'import',select:true,system:true}):$('fImport').click()});
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tio=null;
 const watchTiles=()=>{tio&&tio.disconnect();tio=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('in',e.isIntersecting)),{root:$('scroll'),rootMargin:'80px'});document.querySelectorAll('.tile').forEach(x=>tio.observe(x))};
@@ -329,11 +333,11 @@ function renderLib(){const fv=favs.map(byId).filter(Boolean);$('lfav').innerHTML
  $('lmedia').innerHTML=medias.length?medias.map(p=>card(p,p.media.kind==='video'?'Video':'Photo')).join(''):'<div class="empty" style="grid-column:1/-1"><em>No media yet</em>Import a video or photo to use it as a wallpaper.</div>';refreshThumbs();markCards()}
 const mediaThumb=(src,kind)=>new Promise(res=>{const c=document.createElement('canvas');c.width=320;c.height=200;const x=c.getContext('2d');const fin=el=>{try{const w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight,s=Math.max(320/w,200/h);x.drawImage(el,(320-w*s)/2,(200-h*s)/2,w*s,h*s);res(c.toDataURL('image/jpeg',.8))}catch(e){res(null)}};
  if(kind==='video'){const v=document.createElement('video');v.muted=true;v.crossOrigin='anonymous';v.preload='auto';v.src=src;v.addEventListener('loadeddata',()=>{v.currentTime=Math.min(1,v.duration/3||0)});v.addEventListener('seeked',()=>fin(v),{once:true});v.addEventListener('error',()=>res(null))}else{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>fin(i);i.onerror=()=>res(null);i.src=src}});
-const addMedia=async(src,kind,name,mid)=>{const thumb=await mediaThumb(src,kind);const p={id:mid||('x-'+Date.now()),name:name.replace(/\.[^.]+$/,'').slice(0,40)||'My media',world:'media',params:{},media:{src,kind,thumb,mid},colName:'My media',mood:'calm',color:'mono'};medias.unshift(p);renderLib();return p};
+const addMedia=async(src,kind,name,mid)=>{const thumb=await mediaThumb(src,kind);const p={id:mid||('x-'+Date.now()),name:name.replace(/\.[^.]+$/,'').slice(0,40)||'My media',world:kind==='video'?'media':'alive',params:{},media:{src,kind,thumb,mid},colName:'My media',mood:'calm',color:'mono'};medias.unshift(p);renderLib();return p};
 const importFile=f=>{if(!f)return;const kind=f.type.startsWith('video')?'video':'image';const url=URL.createObjectURL(f);return addMedia(url,kind,f.name)};
 $('bImport').onclick=()=>APP?post({cmd:'import'}):$('fImport').click();
-$('fImport').addEventListener('change',async e=>{const p=await importFile(e.target.files[0]);if(p){preview(p);toast('Added to your media')}e.target.value=''});
-window.__media=async m=>{if(medias.find(x=>x.id===m.id))return;const p=await addMedia(m.url,m.kind,m.name,m.id);if(m.select){Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:p.name,world:layer,params:{},media:p.media,colName:'Draft'});creatorBusy=false}};
+$('fImport').addEventListener('change',async e=>{const p=await importFile(e.target.files[0]);if(p){preview(p);$('scroll').scrollTo({top:0});toast('It is alive. Touch it.')}e.target.value=''});
+window.__media=async m=>{if(medias.find(x=>x.id===m.id))return;const p=await addMedia(m.url,m.kind,m.name,m.id);if(m.select){Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:p.name,world:m.kind==='video'&&layer==='alive'?'media':layer,params:{},media:p.media,colName:'Draft'});creatorBusy=false;$('scroll').scrollTo({top:0});toast('It is alive. Touch it, then set it as your wallpaper.')}};
 
 /* ---------- info + quick tune ---------- */
 const setR=(id,v)=>{const r=$(id);r.value=v;r.style.setProperty('--v',((v-r.min)/(r.max-r.min)*100)+'%')};
@@ -357,10 +361,10 @@ $('cSl').innerHTML=SL.map(([k,n,a,b])=>`<div class="mini"><label for="c-${k}">${
 const fmtS={bright:v=>(v>0?'+':'')+Math.round(v*100),contr:v=>Math.round(v*100)+'%',sat:v=>Math.round(v*100)+'%',hue:v=>Math.round(v*360)+'°',blur:v=>Math.round(v*100)+'%',grain:v=>Math.round(v*100)+'%',vig:v=>Math.round(v*100)+'%',vspeed:v=>v.toFixed(2)+'x'};
 const syncSl=()=>SL.forEach(([k,,,,d])=>{setR('c-'+k,Math.round(live[k]*d));$('cv-'+k).textContent=fmtS[k](live[k])});
 SL.forEach(([k,,,,d])=>$('c-'+k).addEventListener('input',e=>{live[k]=e.target.value/d;eng&&eng.setParams(live);syncSl();renderInfoLite()}));
-let layer='media';
+let layer='alive';
 $('cLayer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
  const p={id:'draft',name:$('cName').value||'Draft',world:layer,params:Object.assign({},live),media:creatorMedia,colName:'Draft'};creatorBusy=true;preview(p,true);creatorBusy=false});
-function loadCreatorFrom(p){syncSl();if(p.media){creatorMedia=p.media;$('cMedia').textContent=p.name}if(/media|ripple|fog/.test(p.world)){layer=p.world;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.l===layer))}}
+function loadCreatorFrom(p){syncSl();if(p.media){creatorMedia=p.media;$('cMedia').textContent=p.name}if(/media|alive|ripple|fog/.test(p.world)){layer=p.world;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.l===layer))}}
 const pickCreator=()=>APP?post({cmd:'import',select:true}):$('cFile').click();
 $('cDrop').onclick=pickCreator;$('cDrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCreator()}});
 const useCreatorFile=async f=>{const p=await importFile(f);if(!p)return;Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:$('cName').value,world:layer,params:Object.assign({},live),media:creatorMedia,colName:'Draft'});creatorBusy=false};
