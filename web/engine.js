@@ -409,7 +409,7 @@ void main(){vec2 as=vec2(AR(),1.),p=(uv-.5)*as,m=(mouse.xy-.5)*as,q=p-m;float t=
  vec3 col=vec3(smp(u+k).r,smp(u).g,smp(u-k).b);
  if(blur>.001){vec3 b=col;for(int i=0;i<10;i++){float a=float(i)*.628;b+=smp(u+vec2(cos(a),sin(a))*blur*.012);}col=b/11.;}
  vec2 G=g*.30*inten+v*2.2+n*(ring*2.4-lift*r*3.);float li=dot(normalize(vec3(-G,1.)),normalize(vec3(-.45,.65,.75)))-.68;
- float lum=dot(col,vec3(.299,.587,.114));col*=1.+li*.95;col+=col*pow(max(li+.30,0.),4.)*1.4;col+=col*lift*.42+col*abs(ring)*.8;
+ float lum=dot(col,vec3(.299,.587,.114));col*=1.+max(li,li*.45)*.95;col+=col*pow(max(li+.30,0.),4.)*1.4;col+=col*lift*.42+col*abs(ring)*.8;
  col=(col-.5)*contr+.5+bright;lum=dot(col,vec3(.299,.587,.114));col=mix(vec3(lum),col,sat);col=hrot(col,hue*6.2831);col*=1.-dot(uv-.5,uv-.5)*vig*1.2;
  col+=(h21(uv*res+fract(time)*91.)-.5)*grain*.06*smoothstep(0.,.08,lum);gl_FragColor=vec4(clamp(col,0.,1.),1.);}`);
     let T = null, ix = .5, iy = .5;
