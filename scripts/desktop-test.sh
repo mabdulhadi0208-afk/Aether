@@ -11,17 +11,17 @@ shot() { # name, env...
   echo "== $n"; open "$@" /Applications/Aether.app || open /Applications/Aether.app; sleep 14
   osascript -e 'tell application "Finder" to close every window' >/dev/null 2>&1
   swift /tmp/wins.swift; screencapture -x shots/$n-1.png; sleep 4; screencapture -x shots/$n-2.png
-  cat "$LOG"; cmp -s shots/$n-1.png shots/$n-2.png && echo "RESULT $n: STILL" || echo "RESULT $n: MOVING"
+  cat "$LOG"; for k in 1 2; do sips -c 500 900 shots/$n-$k.png --out /tmp/c$k.png >/dev/null; done; cmp -s /tmp/c1.png /tmp/c2.png && echo "RESULT $n: STILL" || echo "RESULT $n: MOVING"
 }
 cp -R build/Aether.app /Applications/
 defaults write com.dooli.aether firstRun -bool false
-defaults write com.dooli.aether settings '{"match":false}'
+defaults write com.dooli.aether settings -string '{"match":false}'
 shot old --env AETHER_OLD_LEVEL=1
 shot new
-defaults write com.dooli.aether settings '{"match":false,"pauseBat":true}'
+defaults write com.dooli.aether settings -string '{"match":false,"pauseBat":true}'
 shot battery --env AETHER_FAKE_BATTERY=1
-defaults write com.dooli.aether settings '{"match":false}'
-defaults write com.dooli.aether preset '{"id":"w-aurora","name":"Aurora","world":"aurora","params":{}}'
+defaults write com.dooli.aether settings -string '{"match":false}'
+defaults write com.dooli.aether preset -string '{"id":"w-aurora","name":"Aurora","world":"aurora","params":{}}'
 shot aurora
 defaults delete com.dooli.aether firstRun; pkill -x Aether; sleep 1; open /Applications/Aether.app; sleep 14; screencapture -x shots/studio.png
 ls ~/Library/Logs/DiagnosticReports | grep -i aether || echo "no crash reports"

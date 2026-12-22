@@ -5,15 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aether wallpaper</title>
 <meta name="claude:search" content="A single fullscreen Aether live wallpaper: an interactive WebGL scene such as fluid ink, water ripples, fog glass, particle swarm, liquid metal, aurora, soft color fields or a star warp that reacts to the cursor and touch.">
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:default}canvas{display:block;width:100vw;height:100vh;touch-action:none}</style>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:default}canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#fb{position:fixed;inset:-20%;display:none;background:radial-gradient(40% 50% at 25% 30%,#ff5f9e,transparent),radial-gradient(45% 50% at 75% 25%,#4aa3ff,transparent),radial-gradient(50% 55% at 65% 80%,#8d35ee,transparent),#3a1fb8;animation:fb 24s ease-in-out infinite alternate}@keyframes fb{to{transform:translate(8%,-6%) rotate(12deg) scale(1.15)}}</style>
 </head>
 <body>
-<canvas id="c"></canvas>
+<div id="fb"></div><canvas id="c"></canvas>
 <script src="engine.js"></script>
 <script>
 (()=>{
 const q=new URLSearchParams(location.search);
-const eng=new Aether(document.getElementById('c'),{id:q.get('w')||'fluid',imgBase:'img/',maxDpr:+(q.get('dpr')||1.5),preserve:q.get('preserve')==='1'});
+let eng;
+try{eng=new Aether(document.getElementById('c'),{id:q.get('w')||'fluid',imgBase:'img/',maxDpr:+(q.get('dpr')||1.5),preserve:q.get('preserve')==='1'})}catch(e){
+ document.getElementById('c').style.display='none';document.getElementById('fb').style.display='block';
+ const no=()=>{};['__ptr','__set','__params','__image','__apply','__fps'].forEach(k=>window[k]=no);
+ window.__pause=b=>document.getElementById('fb').style.animationPlayState=b?'paused':'running';
+ window.__info=()=>({fallback:true,error:String(e)});window.__ready=true;return}
 eng.setParams({hue:+(q.get('hue')||0),speed:+(q.get('speed')||1),inten:+(q.get('inten')||1)});
 const cv=document.getElementById('c');
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height]};

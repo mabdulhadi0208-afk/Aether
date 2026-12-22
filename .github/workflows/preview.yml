@@ -6,7 +6,11 @@ permissions:
   contents: write
 jobs:
   preview:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -16,5 +20,5 @@ jobs:
           bash scripts/desktop-test.sh 2>&1 | tee shots.txt; mkdir -p shots; cp shots.txt shots/
       - name: Save screenshots to the preview-shots branch
         run: |
-          cd shots && git init -q -b preview-shots && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Preview screenshots"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" preview-shots
+          cd shots && git init -q -b shots-${{ matrix.os }} && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Preview screenshots"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-${{ matrix.os }}
