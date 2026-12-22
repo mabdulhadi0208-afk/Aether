@@ -60,6 +60,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
         }
         log("start \(version) macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         wallConfig = makeConfig(studio: false)
+        addPersonal()
         buildStatus()
         buildWalls()
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -496,6 +497,25 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     @objc func importFromMenu() { importMedia(select: false) }
 
     // MARK: Media library
+    /// Pictures and videos dropped in my-wallpapers, next to the source, join the library when Aether starts.
+    /// The newest one is put on the desktop once. "ribbons" in the file name picks the Ribbons effect.
+    func addPersonal() {
+        guard let dir = updater.source?.appendingPathComponent("my-wallpapers"),
+              let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil, options: .skipsHiddenFiles) else { return }
+        var list = Prefs.medias, mine = Prefs.mine
+        for u in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where !list.contains(where: { $0["path"] == u.path }) {
+            guard let type = UTType(filenameExtension: u.pathExtension), type.conforms(to: .movie) || type.conforms(to: .image) else { continue }
+            let id = "x-" + UUID().uuidString.prefix(8).lowercased(), name = u.deletingPathExtension().lastPathComponent
+            let kind = type.conforms(to: .movie) ? "video" : "image"
+            let world = kind == "video" ? "media" : name.lowercased().contains("ribbons") ? "strands" : "alive"
+            list.append(["id": id, "name": name, "kind": kind, "path": u.path])
+            let p: [String: Any] = ["id": "m-" + id, "name": name, "world": world, "params": [String: Any](), "media": ["kind": kind, "mid": id], "mood": "calm", "color": "mono", "colName": "My creations"]
+            mine.insert(p, at: 0)
+            Prefs.preset = p; Prefs.mode = "mirror"
+            log("added your wallpaper: \(name) (\(world))")
+        }
+        Prefs.medias = list; Prefs.mine = mine
+    }
     func importMedia(select: Bool, system: Bool = false) {
         NSApp.activate(ignoringOtherApps: true)
         let p = NSOpenPanel()

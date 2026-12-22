@@ -14,7 +14,9 @@ jobs:
         run: |
           mkdir -p shots; LOG="$HOME/Library/Application Support/Aether/log.txt"
           defaults write com.dooli.aether firstRun -bool false
+          mkdir -p my-wallpapers; sips -s format png web/img/logo.webp --out 'my-wallpapers/Test Ribbons.png' >/dev/null
           bash update.sh; sleep 12; screencapture -x shots/01-desktop.png
+          echo "RESULT $(grep 'added your wallpaper' "$LOG")"; echo "RESULT $(defaults read com.dooli.aether preset)"
           echo "RESULT running=$(pgrep -x Aether)"
           pkill -9 -f com.apple.WebKit.WebContent; for i in 1 2 3 4 5 6; do screencapture -x shots/02-kill-$i.png; done; sleep 5; screencapture -x shots/03-recovered.png
           echo "RESULT touch layer when no touchscreen: $(grep -c 'touchscreen layers: [1-9]' "$LOG")"

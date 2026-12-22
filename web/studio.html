@@ -191,7 +191,7 @@ textarea.inp{height:80px;padding:10px;resize:vertical;font:12px/1.4 ui-monospace
 <section class="pane" id="p-creator"><div class="ph"><div><h1>Creator</h1><p>Turn any video or photo into a living, touchable wallpaper.</p></div></div>
 <div class="crt">
 <div class="box"><h3>1. Your media</h3><label class="drop" id="cDrop" tabindex="0"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b id="cMedia">Choose or drop a video or photo</b><span style="font-size:12px">MP4, MOV, JPG, PNG, WebP</span></label><input type="file" id="cFile" accept="video/*,image/*" hidden>
-<h3 style="margin-top:18px">2. Touch layer</h3><div class="seg" id="cLayer"><button data-l="alive" class="on">Alive</button><button data-l="media">Clean</button><button data-l="ripple">Water</button><button data-l="fog">Fog glass</button></div>
+<h3 style="margin-top:18px">2. Touch layer</h3><div class="seg" id="cLayer"><button data-l="alive" class="on">Alive</button><button data-l="strands">Ribbons</button><button data-l="media">Clean</button><button data-l="ripple">Water</button><button data-l="fog">Fog glass</button></div>
 <h3 style="margin-top:18px">3. Name it</h3><input class="inp" id="cName" placeholder="My wallpaper" maxlength="40"></div>
 <div class="box"><h3>Grade</h3><div id="cSl"></div>
 <div class="acts" style="margin-top:14px"><button class="b1" id="cSave">Save to Library</button><button class="b2" id="cReset">Reset</button></div></div>
@@ -252,7 +252,7 @@ const post=m=>{try{window.webkit.messageHandlers.aether.postMessage(JSON.parse(J
 const LS={get(k,d){try{const v=localStorage.getItem('aether:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('aether:'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;const toast=s=>{const t=$('toast');t.textContent=s;t.style.transform='translate(-50%,0)';t.style.visibility='visible';clearTimeout(tt);tt=setTimeout(()=>{t.style.transform='translate(-50%,160%)';t.style.visibility='hidden'},2400)};
-const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;W.alive=Aether.ALIVE;
+const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;W.alive=Aether.ALIVE;W.strands=Aether.STRANDS;
 
 /* ---------- catalog ---------- */
 const COL=window.AetherCatalog;
@@ -270,14 +270,16 @@ const P=['hue','speed','inten','bright','contr','sat','blur','grain','vig','vspe
 const DEF={hue:0,speed:1,inten:1,bright:0,contr:1,sat:1,blur:0,grain:.25,vig:.35,vspeed:1};
 let live=Object.assign({},DEF,cur.params);
 let onDesk=byId(LS.get('desk',cur.id))||cur;
-const preview=(p,soft)=>{cur=p;live=Object.assign({},DEF,p.params);if(eng){const go=()=>{if(p.media)eng.setMedia(p.media.src,p.media.kind);else if(eng.media())eng.setMedia(null);eng.set(p.world);eng.setParams(Object.assign({fps:settings.fps>=60?0:settings.fps},live));};if(soft){go()}else{cv.classList.add('sw');setTimeout(()=>{go();cv.classList.remove('sw')},260)}}renderInfo();markCards();LS.set('cur',p.id)};
+const preview=(p,soft)=>{cur=p;live=Object.assign({},DEF,p.params);if(eng){const go=()=>{if(p.media)eng.setMedia(srcOf(p.media),p.media.kind);else if(eng.media())eng.setMedia(null);eng.set(p.world);eng.setParams(Object.assign({fps:settings.fps>=60?0:settings.fps},live));};if(soft){go()}else{cv.classList.add('sw');setTimeout(()=>{go();cv.classList.remove('sw')},260)}}renderInfo();markCards();LS.set('cur',p.id)};
 const bindPtr=()=>{const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,1-(e.clientY-r.top)/r.height]};let d=false;
  cv.addEventListener('pointerdown',e=>{d=true;$('tip').style.opacity=0;const[x,y]=pt(e);eng&&eng.pointer(x,y,true)});addEventListener('pointerup',()=>{if(d){d=false;eng&&eng.pointer(-1)}});
  cv.addEventListener('pointermove',e=>{const[x,y]=pt(e);eng&&eng.pointer(x,y,d)})};bindPtr();
 $('bFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():$('stg').requestFullscreen().catch(()=>{})}catch(e){}};
 
 /* ---------- thumbnails ---------- */
-const thumbOf=p=>p.media?p.media.thumb||null:p.id.startsWith('b-')?'img/c/'+p.id+'.webp':(W[p.world]&&!/^(media|alive)$/.test(p.world)?'img/t-'+p.world+'.webp':null);
+/* Saved wallpapers remember which file they use, not its address. */
+const srcOf=m=>m.src||(m.mid?'aether://media/'+m.mid:null);
+const thumbOf=p=>p.media?p.media.thumb||((medias.find(x=>x.media.mid&&x.media.mid===p.media.mid)||{media:{}}).media.thumb)||null:p.id.startsWith('b-')?'img/c/'+p.id+'.webp':(W[p.world]&&!/^(media|alive|strands)$/.test(p.world)?'img/t-'+p.world+'.webp':null);
 const filt=p=>p.media||p.id.startsWith('b-')?'none':`hue-rotate(${Math.round((p.params.hue||0)*360)}deg)${p.params.inten>1.15?' saturate(1.3)':''}`;
 const refreshThumbs=()=>{document.querySelectorAll('[data-th]').forEach(el=>{const p=byId(el.dataset.th);if(!p)return;const u=thumbOf(p);if(u){el.style.backgroundImage=`url(${u})`;el.style.setProperty('--ld',0)}});const od=onDesk||cur;$('npT').style.backgroundImage=thumbOf(od)?`url(${thumbOf(od)})`:'';$('npT').style.filter=filt(od)};
 
@@ -291,7 +293,7 @@ const markCards=()=>document.querySelectorAll('.card').forEach(c=>c.classList.to
 /* ---------- discover ---------- */
 const F={mood:null,color:null,type:null};
 const MOODS=['calm','dreamy','energetic','dark'],COLORS=[['blue','#3fb8ff'],['green','#47e891'],['pink','#ff8fd0'],['purple','#a66bff'],['warm','#ffb36b'],['mono','#c9ccd6']],TYPES=[['touch','Touch'],['water','Water'],['space','Space'],['nature','Nature'],['city','Neon and city'],['abstract','Abstract']];
-const TYPEOF={fluid:['touch','abstract'],ripple:['water','touch'],fog:['water','touch','city'],particles:['touch','space','abstract'],chrome:['abstract','touch'],aurora:['nature','space'],mesh:['abstract'],warp:['space'],xdr:['abstract','touch'],ocean:['water','nature'],hole:['space'],galaxy:['space'],planet:['space'],synth:['city'],skyline:['city'],code:['city','abstract'],reef:['water','nature'],storm:['nature','water'],clouds:['nature'],dunes:['nature'],snow:['nature'],petals:['nature','touch'],fireflies:['nature','touch'],lava:['abstract','touch'],reeded:['abstract'],paper:['abstract','nature'],topo:['abstract','touch'],hex:['abstract','touch'],dots:['abstract','touch'],kaleido:['abstract'],media:['touch'],alive:['touch']};
+const TYPEOF={fluid:['touch','abstract'],ripple:['water','touch'],fog:['water','touch','city'],particles:['touch','space','abstract'],chrome:['abstract','touch'],aurora:['nature','space'],mesh:['abstract'],warp:['space'],xdr:['abstract','touch'],ocean:['water','nature'],hole:['space'],galaxy:['space'],planet:['space'],synth:['city'],skyline:['city'],code:['city','abstract'],reef:['water','nature'],storm:['nature','water'],clouds:['nature'],dunes:['nature'],snow:['nature'],petals:['nature','touch'],fireflies:['nature','touch'],lava:['abstract','touch'],reeded:['abstract'],paper:['abstract','nature'],topo:['abstract','touch'],hex:['abstract','touch'],dots:['abstract','touch'],kaleido:['abstract'],media:['touch'],alive:['touch'],strands:['touch']};
 $('filters').innerHTML=MOODS.map(m=>`<button class="fc" data-k="mood" data-v="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+COLORS.map(([c,h])=>`<button class="fc" data-k="color" data-v="${c}"><s style="--c:${h}"></s>${c[0].toUpperCase()+c.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+TYPES.map(([t,n])=>`<button class="fc" data-k="type" data-v="${t}">${n}</button>`).join('');
 $('filters').addEventListener('click',e=>{const b=e.target.closest('.fc');if(!b)return;F[b.dataset.k]=F[b.dataset.k]===b.dataset.v?null:b.dataset.v;$('filters').querySelectorAll('.fc').forEach(x=>x.classList.toggle('on',F[x.dataset.k]===x.dataset.v));renderDiscover()});
 $('q').addEventListener('input',renderDiscover);
@@ -337,7 +339,7 @@ const addMedia=async(src,kind,name,mid)=>{const thumb=await mediaThumb(src,kind)
 const importFile=f=>{if(!f)return;const kind=f.type.startsWith('video')?'video':'image';const url=URL.createObjectURL(f);return addMedia(url,kind,f.name)};
 $('bImport').onclick=()=>APP?post({cmd:'import'}):$('fImport').click();
 $('fImport').addEventListener('change',async e=>{const p=await importFile(e.target.files[0]);if(p){preview(p);$('scroll').scrollTo({top:0});toast('It is alive. Touch it.')}e.target.value=''});
-window.__media=async m=>{if(medias.find(x=>x.id===m.id))return;const p=await addMedia(m.url,m.kind,m.name,m.id);if(m.select){Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:p.name,world:m.kind==='video'&&layer==='alive'?'media':layer,params:{},media:p.media,colName:'Draft'});creatorBusy=false;$('scroll').scrollTo({top:0});toast('It is alive. Touch it, then set it as your wallpaper.')}};
+window.__media=async m=>{if(medias.find(x=>x.id===m.id))return;const p=await addMedia(m.url,m.kind,m.name,m.id);if(m.select){Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:p.name,world:m.kind==='video'&&/alive|strands/.test(layer)?'media':layer,params:{},media:p.media,colName:'Draft'});creatorBusy=false;$('scroll').scrollTo({top:0});toast('It is alive. Touch it, then set it as your wallpaper.')}};
 
 /* ---------- info + quick tune ---------- */
 const setR=(id,v)=>{const r=$(id);r.value=v;r.style.setProperty('--v',((v-r.min)/(r.max-r.min)*100)+'%')};
@@ -364,7 +366,7 @@ SL.forEach(([k,,,,d])=>$('c-'+k).addEventListener('input',e=>{live[k]=e.target.v
 let layer='alive';
 $('cLayer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
  const p={id:'draft',name:$('cName').value||'Draft',world:layer,params:Object.assign({},live),media:creatorMedia,colName:'Draft'};creatorBusy=true;preview(p,true);creatorBusy=false});
-function loadCreatorFrom(p){syncSl();if(p.media){creatorMedia=p.media;$('cMedia').textContent=p.name}if(/media|alive|ripple|fog/.test(p.world)){layer=p.world;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.l===layer))}}
+function loadCreatorFrom(p){syncSl();if(p.media){creatorMedia=p.media;$('cMedia').textContent=p.name}if(/media|alive|strands|ripple|fog/.test(p.world)){layer=p.world;$('cLayer').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.l===layer))}}
 const pickCreator=()=>APP?post({cmd:'import',select:true}):$('cFile').click();
 $('cDrop').onclick=pickCreator;$('cDrop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickCreator()}});
 const useCreatorFile=async f=>{const p=await importFile(f);if(!p)return;Object.assign(live,DEF);creatorMedia=p.media;$('cMedia').textContent=p.name;$('cName').value=$('cName').value||p.name;creatorBusy=true;preview({id:'draft',name:$('cName').value,world:layer,params:Object.assign({},live),media:creatorMedia,colName:'Draft'});creatorBusy=false};
