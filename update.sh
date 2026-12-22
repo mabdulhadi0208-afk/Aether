@@ -13,8 +13,11 @@ NEW="build/local/Aether.app"; mkdir -p build/local
 pack "$(swift build --show-bin-path)/Aether" "$NEW" "$VER" "$SRC"
 DEST="/Applications/Aether.app"; STAGE="/Applications/.Aether.new.app"
 rm -rf "$STAGE"; ditto "$NEW" "$STAGE"
-pkill -x Aether 2>/dev/null || true
-for i in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Aether >/dev/null || break; sleep 0.2; done
+# -a matters: without it macOS skips the parent process, and Aether itself starts this script.
+trap '' HUP PIPE
+pkill -a -x Aether 2>/dev/null || true
+for i in $(seq 1 15); do pgrep -a -x Aether >/dev/null || break; sleep 0.2; done
+pkill -9 -a -x Aether 2>/dev/null || true
 rm -rf "$DEST"; mv "$STAGE" "$DEST"
 open "$DEST"
 echo "Done in $((SECONDS-START))s. Aether $VER is installed and running."

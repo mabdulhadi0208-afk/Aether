@@ -20,6 +20,7 @@ jobs:
           OLD=$(pgrep -x Aether); echo 1.1.1 > VERSION
           for i in $(seq 1 24); do sleep 5; [ "$(V)" = 1.1.1 ] && break; done; sleep 4
           echo "RESULT self-update: $(V) old=$OLD new=$(pgrep -x Aether)"
+          [ "$OLD" != "$(pgrep -x Aether)" ] && [ -n "$(pgrep -x Aether)" ] && echo "RESULT restarted ok" || echo "RESULT NOT RESTARTED"
           OLD=$(pgrep -x Aether); echo "this is broken" >> Sources/Aether/Log.swift; echo 1.1.2 > VERSION; sleep 60
           echo "RESULT broken update: $(V) old=$OLD now=$(pgrep -x Aether)"
           git checkout -q . ; bash build.sh; ls -la build/Aether.dmg; codesign --verify --deep build/Aether.app && echo "RESULT dmg ok"; lipo -archs build/Aether.app/Contents/MacOS/Aether
