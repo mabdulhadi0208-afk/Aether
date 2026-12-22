@@ -237,7 +237,7 @@ textarea.inp{height:80px;padding:10px;resize:vertical;font:12px/1.4 ui-monospace
 <div class="set" id="sets"></div>
 <div class="cta web-only" style="margin-top:20px"><div><h3>Settings apply in the Mac app</h3><p style="color:var(--mut);margin-top:4px">Frame rate and quality also change this preview.</p></div><a href="index.html#get" target="_top">Get Aether for Mac</a></div></section>
 </div></div></div>
-<div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);padding:11px 18px;border-radius:999px;background:#1c1d26f2;border:1px solid #ffffff26;font-size:13px;font-weight:500;transition:transform .6s var(--spring);z-index:50;white-space:nowrap" role="status"></div>
+<div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);visibility:hidden;padding:11px 18px;border-radius:999px;background:#1c1d26f2;border:1px solid #ffffff26;font-size:13px;font-weight:500;transition:transform .6s var(--spring),visibility .6s;z-index:50;white-space:nowrap" role="status"></div>
 
 <script src="engine.js"></script><script src="scenes.js"></script><script src="catalog.js"></script>
 <script>
@@ -249,7 +249,7 @@ document.querySelectorAll(APP?'.web-only':'.app-only').forEach(e=>e.hidden=true)
 const post=m=>{try{window.webkit.messageHandlers.aether.postMessage(JSON.parse(JSON.stringify(m)))}catch(e){}};
 const LS={get(k,d){try{const v=localStorage.getItem('aether:'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('aether:'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let tt;const toast=s=>{const t=$('toast');t.textContent=s;t.style.transform='translate(-50%,0)';clearTimeout(tt);tt=setTimeout(()=>t.style.transform='translate(-50%,160%)',2400)};
+let tt;const toast=s=>{const t=$('toast');t.textContent=s;t.style.transform='translate(-50%,0)';t.style.visibility='visible';clearTimeout(tt);tt=setTimeout(()=>{t.style.transform='translate(-50%,160%)';t.style.visibility='hidden'},2400)};
 const W={};Aether.LIST.forEach(w=>W[w.id]=w);W.media=Aether.MEDIA;
 
 /* ---------- catalog ---------- */
@@ -293,8 +293,10 @@ const TYPEOF={fluid:['touch','abstract'],ripple:['water','touch'],fog:['water','
 $('filters').innerHTML=MOODS.map(m=>`<button class="fc" data-k="mood" data-v="${m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+COLORS.map(([c,h])=>`<button class="fc" data-k="color" data-v="${c}"><s style="--c:${h}"></s>${c[0].toUpperCase()+c.slice(1)}</button>`).join('')+'<span class="fsep"></span>'+TYPES.map(([t,n])=>`<button class="fc" data-k="type" data-v="${t}">${n}</button>`).join('');
 $('filters').addEventListener('click',e=>{const b=e.target.closest('.fc');if(!b)return;F[b.dataset.k]=F[b.dataset.k]===b.dataset.v?null:b.dataset.v;$('filters').querySelectorAll('.fc').forEach(x=>x.classList.toggle('on',F[x.dataset.k]===x.dataset.v));renderDiscover()});
 $('q').addEventListener('input',renderDiscover);
+/* Mixes the wall so wallpapers from the same scene never sit next to each other. */
+const spread=l=>{const left=l.slice(),out=[],step=Math.max(1,Math.floor(l.length/9));let at=0;while(left.length){const recent=out.slice(-6).map(p=>p.world);let k=-1;for(let i=0;i<left.length;i++){const j=(at+i)%left.length;if(!recent.includes(left[j].world)){k=j;break}}if(k<0)k=0;out.push(left.splice(k,1)[0]);at=out.length===1?step:(k+step)%Math.max(1,left.length)}return out};
 function renderDiscover(){const q=$('q').value.trim().toLowerCase();
- const list=[...mine,...BUILT].filter(p=>(!F.mood||p.mood===F.mood)&&(!F.color||p.color===F.color)&&(!F.type||(TYPEOF[p.world]||[]).includes(F.type))&&(!q||[p.name,p.mood,p.color,p.colName,(W[p.world]||{}).name,(W[p.world]||{}).tag].join(' ').toLowerCase().includes(q)));
+ const list=spread([...mine,...BUILT].filter(p=>(!F.mood||p.mood===F.mood)&&(!F.color||p.color===F.color)&&(!F.type||(TYPEOF[p.world]||[]).includes(F.type))&&(!q||[p.name,p.mood,p.color,p.colName,(W[p.world]||{}).name,(W[p.world]||{}).tag].join(' ').toLowerCase().includes(q))));
  $('dcount').textContent=list.length+(list.length===1?' wallpaper':' wallpapers');
  $('dgrid').innerHTML=list.length?list.map((p,i)=>tile(p,i,list.length)).join(''):'<div class="empty" style="grid-column:1/-1;grid-row:span 5"><em>Nothing matches</em>Try another mood or color.</div>';refreshThumbs();markCards();watchTiles()}
 /* Every card gets its own size, tilt and offset. The numbers come from the name, so a card always looks the same. */
