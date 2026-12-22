@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238d35ee'/%3E%3Cpath transform='translate(3.2 3.2) scale(.8)' d='M29.5 27.76Q27.46 28.96 25.34 28.96Q23.21 28.96 21.32 28.16Q19.42 27.36 17.6 25.39Q15.79 23.41 14.62 20.58L13.9 18.82H8.23L7.17 21.29Q7.04 21.64 7.04 21.85Q7.04 22.06 7.13 22.31Q7.22 22.56 7.53 22.76Q7.83 22.96 8.18 22.96H8.41V23.23H2.5V22.96H2.74Q3.35 22.96 3.95 22.6Q4.54 22.25 4.94 21.53L10.35 9.65Q9.56 7.45 9.04 6.69Q8.52 5.93 8.18 5.54Q7.54 4.79 6.58 4.45Q6.21 4.32 5.71 4.32Q5.21 4.32 4.57 4.56L4.52 4.29Q6.64 3.04 8.57 3.04Q11.44 3.04 13.75 5.86Q14.91 7.31 15.84 9.38L20.08 19.12Q21.25 21.8 21.81 22.71Q22.37 23.63 22.8 24.28Q23.24 24.92 23.67 25.4Q24.09 25.88 24.59 26.33Q25.47 27.13 26.79 27.52Q27.35 27.71 28.03 27.71Q28.7 27.71 29.45 27.5ZM8.81 17.5H13.37L11.7 13.39Q11.49 12.91 11.2 12.03Z' fill='%23fff'/%3E%3C/svg%3E">
 <title>Aether Studio</title>
 <meta name="claude:search" content="Aether Studio is the control center for the Aether live wallpaper app: discover and search interactive wallpapers by mood, color and type, browse curated collections, build a library of your own videos and photos, create custom wallpapers with live grading and touch effects, schedule playlists with shuffle and time of day, assign wallpapers per display and tune performance settings. A wallpaper manager like Wallpaper Engine's browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,8 +27,8 @@ em{font-family:var(--serif);font-weight:400;font-style:italic}
 .side{display:flex;flex-direction:column;gap:2px;padding:46px 14px 16px;background:var(--p1);border-right:1px solid var(--line);overflow-y:auto}
 body.web .side{padding-top:18px}
 .lg{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px;padding:0 10px 18px;letter-spacing:-.02em}
-.lg i{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;box-shadow:0 6px 20px -6px #ff8fd0}
-.lg svg{width:19px}
+.lg i{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#5fc4ff,#4326e8 28%,#8d35ee 52%,#ee4bb0 78%,#ff9a6a);display:grid;place-items:center;box-shadow:0 6px 20px -6px #ff8fd0}
+.lg svg{width:25px}
 .nv{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:10px;color:var(--mut);font-weight:500;transition:background .25s,color .25s;text-align:left}
 .nv:hover{background:#ffffff0d;color:#fff}.nv.on{background:#ffffff17;color:#fff}
 .nv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -45,7 +46,7 @@ body.web .side{padding-top:18px}
 </style>
 <div class="app">
 <aside class="side" id="side">
-<div class="lg"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18c4-7 8-7 11-3s7 4 11-3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></i>Aether</div>
+<div class="lg"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M29.5 27.76Q27.46 28.96 25.34 28.96Q23.21 28.96 21.32 28.16Q19.42 27.36 17.6 25.39Q15.79 23.41 14.62 20.58L13.9 18.82H8.23L7.17 21.29Q7.04 21.64 7.04 21.85Q7.04 22.06 7.13 22.31Q7.22 22.56 7.53 22.76Q7.83 22.96 8.18 22.96H8.41V23.23H2.5V22.96H2.74Q3.35 22.96 3.95 22.6Q4.54 22.25 4.94 21.53L10.35 9.65Q9.56 7.45 9.04 6.69Q8.52 5.93 8.18 5.54Q7.54 4.79 6.58 4.45Q6.21 4.32 5.71 4.32Q5.21 4.32 4.57 4.56L4.52 4.29Q6.64 3.04 8.57 3.04Q11.44 3.04 13.75 5.86Q14.91 7.31 15.84 9.38L20.08 19.12Q21.25 21.8 21.81 22.71Q22.37 23.63 22.8 24.28Q23.24 24.92 23.67 25.4Q24.09 25.88 24.59 26.33Q25.47 27.13 26.79 27.52Q27.35 27.71 28.03 27.71Q28.7 27.71 29.45 27.5ZM8.81 17.5H13.37L11.7 13.39Q11.49 12.91 11.2 12.03Z" fill="#fff"/></svg></i>Aether</div>
 <div id="nav"></div>
 <div class="np" id="np"><div class="r"><span class="th" id="npT"></span><div style="min-width:0"><small>On your desktop</small><strong id="npN">Ink</strong></div></div><div class="pl" id="npP" hidden><i></i><span id="npPT">Playlist running</span></div></div>
 </aside>

@@ -398,7 +398,10 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavi
     func buildStatus() {
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let b = status.button {
-            b.image = NSImage(systemSymbolName: "water.waves", accessibilityDescription: "Aether")
+            let mark = Bundle.main.url(forResource: "menubar", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
+            mark?.size = NSSize(width: 18, height: 18)
+            b.image = mark ?? NSImage(systemSymbolName: "water.waves", accessibilityDescription: "Aether")
+            b.setAccessibilityLabel("Aether")
             b.image?.isTemplate = true
         }
         refreshMenu()

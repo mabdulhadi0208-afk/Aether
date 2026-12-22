@@ -1,0 +1,24 @@
+name: Preview on a real Mac
+on:
+  push:
+    branches: [preview]
+jobs:
+  preview:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash build.sh
+      - name: Screenshot the installer window and the running app
+        run: |
+          mkdir -p shots
+          hdiutil attach build/Aether.dmg
+          open /Volumes/Aether; sleep 8; screencapture -x shots/dmg.png || true
+          osascript -e 'tell application "Finder" to close every window' || true
+          cp -R build/Aether.app /Applications/ && open /Applications/Aether.app; sleep 20
+          pgrep -x Aether && echo "APP RUNNING" || echo "APP NOT RUNNING"
+          screencapture -x shots/app.png || true
+          ls ~/Library/Logs/DiagnosticReports | grep -i aether || echo "no crash reports"
+          sips -Z 1400 shots/*.png >/dev/null; ls -la shots
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots }

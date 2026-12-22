@@ -32,6 +32,7 @@ else
   echo "No sparkle_public_key.txt yet, so this build ships without auto-updates. Run scripts/setup-updates.sh once."
 fi
 cp -R web "$APP/Contents/Resources/web"
+cp menubar.png "$APP/Contents/Resources/menubar.png"
 ICON=build/AppIcon.iconset; mkdir -p "$ICON"
 for s in 16 32 128 256 512; do
   sips -z $s $s icon.png --out "$ICON/icon_${s}x${s}.png" >/dev/null
@@ -39,8 +40,10 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICON" -o "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --deep --sign - "$APP"
-rm -rf build/dmg build/Aether.dmg && mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
-hdiutil create -volname Aether -srcfolder build/dmg -ov -format UDZO build/Aether.dmg >/dev/null
+# Styled installer window: background art, icon layout and volume icon (see dmg/settings.py)
+[ -x vendor/venv/bin/dmgbuild ] || { python3 -m venv vendor/venv && vendor/venv/bin/pip install -q dmgbuild; }
+rm -f build/Aether.dmg
+vendor/venv/bin/dmgbuild -s dmg/settings.py Aether build/Aether.dmg
 if [ -n "${CI:-}" ]; then echo "Built build/Aether.dmg"; exit 0; fi
 pkill -x Aether 2>/dev/null || true
 sleep 0.5

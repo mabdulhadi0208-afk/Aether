@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238d35ee'/%3E%3Cpath transform='translate(3.2 3.2) scale(.8)' d='M29.5 27.76Q27.46 28.96 25.34 28.96Q23.21 28.96 21.32 28.16Q19.42 27.36 17.6 25.39Q15.79 23.41 14.62 20.58L13.9 18.82H8.23L7.17 21.29Q7.04 21.64 7.04 21.85Q7.04 22.06 7.13 22.31Q7.22 22.56 7.53 22.76Q7.83 22.96 8.18 22.96H8.41V23.23H2.5V22.96H2.74Q3.35 22.96 3.95 22.6Q4.54 22.25 4.94 21.53L10.35 9.65Q9.56 7.45 9.04 6.69Q8.52 5.93 8.18 5.54Q7.54 4.79 6.58 4.45Q6.21 4.32 5.71 4.32Q5.21 4.32 4.57 4.56L4.52 4.29Q6.64 3.04 8.57 3.04Q11.44 3.04 13.75 5.86Q14.91 7.31 15.84 9.38L20.08 19.12Q21.25 21.8 21.81 22.71Q22.37 23.63 22.8 24.28Q23.24 24.92 23.67 25.4Q24.09 25.88 24.59 26.33Q25.47 27.13 26.79 27.52Q27.35 27.71 28.03 27.71Q28.7 27.71 29.45 27.5ZM8.81 17.5H13.37L11.7 13.39Q11.49 12.91 11.2 12.03Z' fill='%23fff'/%3E%3C/svg%3E">
 <title>Aether</title>
 <meta name="claude:search" content="Aether is a free live wallpaper app for Mac with interactive wallpapers you can touch: real fluid ink, water ripples, fog glass you wipe clear, a particle swarm, liquid metal, aurora, soft color fields and a star warp. The page opens on a fullscreen live wallpaper you can play with, which shrinks into a MacBook with a working menu bar as you scroll, then shows a gallery of real snapshots, feature mockups, install steps and a download. Like Wallpaper Engine or other live desktop wallpaper apps.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,26 +29,26 @@ em{font-family:var(--serif);font-weight:400;font-style:italic;letter-spacing:-.0
 <style>
 #boot{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;transition:opacity 1.2s var(--ease) ,visibility 1.2s;pointer-events:none}
 #boot.off{opacity:0;visibility:hidden}
-#boot .m{width:84px;height:84px;border-radius:24px;background:var(--grad);display:grid;place-items:center;animation:bp 1.8s var(--spring) both;box-shadow:0 0 80px #ff8fd055}
-#boot .m svg{width:52px}
-#boot .m path{stroke-dasharray:60;stroke-dashoffset:60;animation:dr 1.2s var(--ease) .4s forwards}
+#boot .m{width:84px;height:84px;border-radius:24px;background:linear-gradient(135deg,#5fc4ff,#4326e8 28%,#8d35ee 52%,#ee4bb0 78%,#ff9a6a);display:grid;place-items:center;animation:bp 1.8s var(--spring) both;box-shadow:0 0 80px #ff8fd055}
+#boot .m svg{width:66px}
+#boot .m path{stroke:#fff;stroke-width:.4;fill-opacity:0;stroke-dasharray:110;stroke-dashoffset:110;animation:dr 1s var(--ease) .1s forwards,fi .4s ease .6s forwards}@keyframes fi{to{fill-opacity:1}}
 @keyframes bp{from{transform:scale(.4) rotate(-20deg);opacity:0}}@keyframes dr{to{stroke-dashoffset:0}}
 </style>
-<div id="boot" aria-hidden="true"><div class="m"><svg viewBox="0 0 32 32"><path d="M6 18c4-7 8-7 10-3s6 4 10-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div></div>
+<div id="boot" aria-hidden="true"><div class="m"><svg viewBox="0 0 32 32"><path d="M29.5 27.76Q27.46 28.96 25.34 28.96Q23.21 28.96 21.32 28.16Q19.42 27.36 17.6 25.39Q15.79 23.41 14.62 20.58L13.9 18.82H8.23L7.17 21.29Q7.04 21.64 7.04 21.85Q7.04 22.06 7.13 22.31Q7.22 22.56 7.53 22.76Q7.83 22.96 8.18 22.96H8.41V23.23H2.5V22.96H2.74Q3.35 22.96 3.95 22.6Q4.54 22.25 4.94 21.53L10.35 9.65Q9.56 7.45 9.04 6.69Q8.52 5.93 8.18 5.54Q7.54 4.79 6.58 4.45Q6.21 4.32 5.71 4.32Q5.21 4.32 4.57 4.56L4.52 4.29Q6.64 3.04 8.57 3.04Q11.44 3.04 13.75 5.86Q14.91 7.31 15.84 9.38L20.08 19.12Q21.25 21.8 21.81 22.71Q22.37 23.63 22.8 24.28Q23.24 24.92 23.67 25.4Q24.09 25.88 24.59 26.33Q25.47 27.13 26.79 27.52Q27.35 27.71 28.03 27.71Q28.7 27.71 29.45 27.5ZM8.81 17.5H13.37L11.7 13.39Q11.49 12.91 11.2 12.03Z" fill="#fff"/></svg></div></div>
 
 <style>
 .nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;white-space:nowrap;transition:transform .8s var(--ease),opacity .6s}
 .nav.hid{transform:translate(-50%,-140%);opacity:0}
 .brand{display:flex;align-items:center;gap:9px;padding:0 14px 0 6px;font-weight:600;letter-spacing:-.02em}
-.brand i{width:28px;height:28px;border-radius:9px;background:var(--grad);display:grid;place-items:center}
-.brand svg{width:18px}
+.brand i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#5fc4ff,#4326e8 28%,#8d35ee 52%,#ee4bb0 78%,#ff9a6a);display:grid;place-items:center}
+.brand svg{width:23px}
 .nav a.l{font-size:14px;color:var(--mut);padding:10px 14px;border-radius:999px;transition:color .3s,background .3s}.nav a.l:hover{color:#fff;background:#ffffff12}
 .nav .dl{margin-left:4px;display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:#fff;color:#000;font-size:14px;font-weight:500;transition:transform .5s var(--spring)}
 .nav .dl:hover{transform:scale(1.05)}
 .ap{width:14px;height:16px}
 @media(max-width:720px){.nav a.l{display:none}}
 </style>
-<header class="nav glass mk" id="nav"><a class="brand" href="#show"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 18c4-7 8-7 11-3s7 4 11-3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></i>Aether</a><a class="l" href="#worlds">Wallpapers</a><a class="l" href="#studio">Studio</a><a class="l" href="#features">Features</a><a class="l" href="#faq">FAQ</a><a class="dl" href="#get"><svg class="ap" viewBox="0 0 814 1000" fill="currentColor" aria-hidden="true"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553c0-186 121-285 240-285 63 0 116 42 156 42 38 0 97-44 169-44 27 0 125 2 189 75zM554 159c30-35 51-84 51-133 0-7-1-14-2-19-48 2-106 32-140 72-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 2 14 2 44 0 99-29 128-70z"/></svg>Get it free</a></header>
+<header class="nav glass mk" id="nav"><a class="brand" href="#show"><i><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M29.5 27.76Q27.46 28.96 25.34 28.96Q23.21 28.96 21.32 28.16Q19.42 27.36 17.6 25.39Q15.79 23.41 14.62 20.58L13.9 18.82H8.23L7.17 21.29Q7.04 21.64 7.04 21.85Q7.04 22.06 7.13 22.31Q7.22 22.56 7.53 22.76Q7.83 22.96 8.18 22.96H8.41V23.23H2.5V22.96H2.74Q3.35 22.96 3.95 22.6Q4.54 22.25 4.94 21.53L10.35 9.65Q9.56 7.45 9.04 6.69Q8.52 5.93 8.18 5.54Q7.54 4.79 6.58 4.45Q6.21 4.32 5.71 4.32Q5.21 4.32 4.57 4.56L4.52 4.29Q6.64 3.04 8.57 3.04Q11.44 3.04 13.75 5.86Q14.91 7.31 15.84 9.38L20.08 19.12Q21.25 21.8 21.81 22.71Q22.37 23.63 22.8 24.28Q23.24 24.92 23.67 25.4Q24.09 25.88 24.59 26.33Q25.47 27.13 26.79 27.52Q27.35 27.71 28.03 27.71Q28.7 27.71 29.45 27.5ZM8.81 17.5H13.37L11.7 13.39Q11.49 12.91 11.2 12.03Z" fill="#fff"/></svg></i>Aether</a><a class="l" href="#worlds">Wallpapers</a><a class="l" href="#studio">Studio</a><a class="l" href="#features">Features</a><a class="l" href="#faq">FAQ</a><a class="dl" href="#get"><svg class="ap" viewBox="0 0 814 1000" fill="currentColor" aria-hidden="true"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553c0-186 121-285 240-285 63 0 116 42 156 42 38 0 97-44 169-44 27 0 125 2 189 75zM554 159c30-35 51-84 51-133 0-7-1-14-2-19-48 2-106 32-140 72-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 2 14 2 44 0 99-29 128-70z"/></svg>Get it free</a></header>
 
 <style>
 .show{position:relative;height:330vh}
@@ -143,7 +144,7 @@ body.app .show{height:100vh}body.app .copy,body.app .lap,body.app .desk,body.app
 <div class="scr" id="scr"><canvas id="cv" aria-label="Interactive live wallpaper. Move, tap or hold to play with it."></canvas></div>
 <div class="desk" id="desk">
 <div class="mb"><svg class="ap" viewBox="0 0 814 1000" fill="currentColor" aria-hidden="true"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553c0-186 121-285 240-285 63 0 116 42 156 42 38 0 97-44 169-44 27 0 125 2 189 75zM554 159c30-35 51-84 51-133 0-7-1-14-2-19-48 2-106 32-140 72-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 2 14 2 44 0 99-29 128-70z"/></svg><b>Finder</b><span class="mn">File</span><span class="mn">Edit</span><span class="mn">View</span><span class="mn">Go</span><span class="mn">Window</span>
-<div class="r"><button class="ae" id="ae" aria-label="Aether menu"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 18c4-7 8-7 12-3s8 4 12-3" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></button><span class="mn">100%</span><span id="clk">9:41</span></div></div>
+<div class="r"><button class="ae" id="ae" aria-label="Aether menu"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M29.5 27.76Q27.46 28.96 25.34 28.96Q23.21 28.96 21.32 28.16Q19.42 27.36 17.6 25.39Q15.79 23.41 14.62 20.58L13.9 18.82H8.23L7.17 21.29Q7.04 21.64 7.04 21.85Q7.04 22.06 7.13 22.31Q7.22 22.56 7.53 22.76Q7.83 22.96 8.18 22.96H8.41V23.23H2.5V22.96H2.74Q3.35 22.96 3.95 22.6Q4.54 22.25 4.94 21.53L10.35 9.65Q9.56 7.45 9.04 6.69Q8.52 5.93 8.18 5.54Q7.54 4.79 6.58 4.45Q6.21 4.32 5.71 4.32Q5.21 4.32 4.57 4.56L4.52 4.29Q6.64 3.04 8.57 3.04Q11.44 3.04 13.75 5.86Q14.91 7.31 15.84 9.38L20.08 19.12Q21.25 21.8 21.81 22.71Q22.37 23.63 22.8 24.28Q23.24 24.92 23.67 25.4Q24.09 25.88 24.59 26.33Q25.47 27.13 26.79 27.52Q27.35 27.71 28.03 27.71Q28.7 27.71 29.45 27.5ZM8.81 17.5H13.37L11.7 13.39Q11.49 12.91 11.2 12.03Z" fill="#fff"/></svg></button><span class="mn">100%</span><span id="clk">9:41</span></div></div>
 <div class="drop" id="drop" role="menu"></div>
 <div class="icons"><div><i></i>Projects</div><div><i></i>Photos</div></div>
 <div class="dk" id="dk"></div>
@@ -152,7 +153,7 @@ body.app .show{height:100vh}body.app .copy,body.app .lap,body.app .desk,body.app
 <p class="fu" style="--d:.5s">Living, interactive wallpapers for your Mac. Stir them, splash them, wipe them clear. Free forever.</p>
 <div class="cta fu" style="--d:.65s"><a class="btn w" href="#get"><svg class="ap" viewBox="0 0 814 1000" fill="currentColor" aria-hidden="true"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553c0-186 121-285 240-285 63 0 116 42 156 42 38 0 97-44 169-44 27 0 125 2 189 75zM554 159c30-35 51-84 51-133 0-7-1-14-2-19-48 2-106 32-140 72-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 2 14 2 44 0 99-29 128-70z"/></svg>Download for Mac</a><a class="btn g glass" href="studio.html">Open the Studio</a></div>
 <div class="hint fu" style="--d:.85s"><i></i>Move, tap or hold anywhere</div></div>
-<div class="cap2" id="cap2"><h2>It lives on your <em class="gt">desktop.</em></h2><p>Behind your icons, on every display. Open the menu bar wave to switch worlds.</p></div>
+<div class="cap2" id="cap2"><h2>It lives on your <em class="gt">desktop.</em></h2><p>Behind your icons, on every display. Open the A in your menu bar to switch worlds.</p></div>
 </div>
 </section>
 <div class="bar glass" id="bar"><div class="chips" id="chips" role="listbox" aria-label="Wallpapers"></div><div class="sep"></div><button class="tw" id="bTune" aria-label="Adjust wallpaper"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button><button class="tw mk" id="bFs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -351,7 +352,7 @@ details p{color:var(--mut);margin-top:12px;max-width:62ch}
 <div class="how">
 <div class="st rv"><b>1</b><h3>Download</h3><p>Get the Aether disk image for Apple silicon Macs on macOS 13 or later.</p></div>
 <div class="st rv"><b>2</b><h3>Drag to Applications</h3><p>Open the disk image and drag Aether into your Applications folder.</p></div>
-<div class="st rv"><b>3</b><h3>Open it</h3><p>If macOS blocks it the first time, open System Settings, Privacy and Security, and click Open Anyway. Then find the wave in your menu bar.</p></div>
+<div class="st rv"><b>3</b><h3>Open it</h3><p>If macOS blocks it the first time, open System Settings, Privacy and Security, and click Open Anyway. Then find the A in your menu bar.</p></div>
 </div>
 <div class="faq" id="faq">
 <details class="rv"><summary>How do wallpapers react to me on the desktop?</summary><p>Aether follows your cursor whenever the desktop is what you are looking at. Move to stir ink or bend the aurora, click to splash, hold to pull the swarm. When a window covers the desktop, it rests.</p></details>
@@ -367,6 +368,7 @@ details p{color:var(--mut);margin-top:12px;max-width:62ch}
 #cv2{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .fin::after{content:none}
 .fin .in{position:relative;z-index:2;pointer-events:none}
+.fin .lg2{width:clamp(96px,11vw,150px);display:block;margin:0 auto 18px;filter:drop-shadow(0 24px 50px #1a066088)}
 .fin h2{font-size:clamp(70px,15vw,230px);letter-spacing:-.06em;text-shadow:0 20px 80px #0008}
 .fin p{font-size:clamp(18px,2vw,22px);color:#ffffffe6;margin-top:10px;text-shadow:0 2px 20px #0009}
 .fin .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:34px;pointer-events:auto}
@@ -375,7 +377,7 @@ footer{padding:36px 0;color:var(--mut);font-size:14px;border-top:1px solid var(-
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </style>
 <section class="fin" id="get" data-hue="0">
-<div class="in rv"><h2>Aether</h2><p>Make your Mac feel alive.</p>
+<div class="in rv"><img class="lg2" src="img/logo.webp" alt="Aether logo" width="150" height="153"><h2>Aether</h2><p>Make your Mac feel alive.</p>
 <div class="row"><a class="btn w" href="https://github.com/mabdulhadi0208-afk/aether/releases/latest/download/Aether.dmg"><svg class="ap" viewBox="0 0 814 1000" fill="currentColor" aria-hidden="true"><path d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553c0-186 121-285 240-285 63 0 116 42 156 42 38 0 97-44 169-44 27 0 125 2 189 75zM554 159c30-35 51-84 51-133 0-7-1-14-2-19-48 2-106 32-140 72-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 2 14 2 44 0 99-29 128-70z"/></svg>Download for Mac</a><a class="btn g glass" href="#worlds">See every world</a></div>
 <small>Version 1.0 · Apple silicon · macOS 13 or later · Free forever</small></div>
 </section>
@@ -397,7 +399,7 @@ if(APP)document.body.classList.add('app');
 let st=Object.assign({id:'mesh',hue:0,speed:1,inten:1},LS.get('st',{}));
 const cv=$('cv');let eng=null;
 try{eng=new Aether(cv,{id:st.id,imgBase:'img/',maxDpr:1.5});eng.setParams(st)}catch(e){cv.style.background='radial-gradient(circle at 30% 30%,#7d8cff,#ff8fd0 40%,#000 75%)'}
-setTimeout(()=>{$('boot').classList.add('off');document.body.classList.add('ready')},900);
+setTimeout(()=>{$('boot').classList.add('off');document.body.classList.add('ready')},1150);
 
 /* chips + menu */
 $('chips').innerHTML=L.map(w=>`<button class="chip" role="option" data-id="${w.id}"><i style="background-image:linear-gradient(135deg,${w.sw.join(',')})"></i><span>${w.name}</span></button>`).join('');
